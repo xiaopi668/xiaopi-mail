@@ -81,6 +81,10 @@ const en = {
 	"appPasswordNotExist": "App password not found",
 	"appPasswordWrong": "Wrong app password",
 	"appPasswordLimit": "App password limit reached",
+	"folderNameEmpty": "Folder name cannot be empty",
+	"folderNameExists": "Folder name already exists",
+	"folderLimit": "Folder limit reached",
+	"folderNotExist": "Folder does not exist",
 	perms: {
 		"邮件": "Emails",
 		"邮件发送": "Send email",

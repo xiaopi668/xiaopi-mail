@@ -18,7 +18,34 @@ const dbInit = {
 		await this.v3_6DB(c);
 		await this.v3_7DB(c);
 		await this.v3_8DB(c);
+		await this.v3_9DB(c);
 		await userService.initAdmin(c);
+	},
+
+	// 自定义文件夹：folder 表 + email.folder_id（0 = 未归档，存量行语义不变）
+	async v3_9DB(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN folder_id INTEGER NOT NULL DEFAULT 0`).run();
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+
+		try {
+			await c.env.db.batch([
+				c.env.db.prepare(`
+					CREATE TABLE IF NOT EXISTS folder (
+						folder_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+						user_id INTEGER NOT NULL,
+						name TEXT NOT NULL DEFAULT '',
+						sort INTEGER NOT NULL DEFAULT 0,
+						create_time DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL
+					)
+				`),
+				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_folder_user ON folder(user_id, sort)`)
+			]);
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
 	},
 
 	// 协议桥第二批：草稿标记（IMAP APPEND \Draft）+ 应用专用密码表

@@ -3,6 +3,7 @@ import orm from '../entity/orm';
 import email from '../entity/email';
 import account from '../entity/account';
 import { star } from '../entity/star';
+import folder from '../entity/folder';
 import BizError from '../error/biz-error';
 import { emailConst, isDel } from '../const/entity-const';
 import { t } from '../i18n/i18n';
@@ -11,11 +12,14 @@ import { t } from '../i18n/i18n';
 //
 // 设计约束：
 // 1. UID 直接复用 email.email_id —— AUTOINCREMENT 保证单调、不复用，天然满足 IMAP UID 语义。
-// 2. mailbox 用 "<type>:<accountId|all>" 表达，避免云端"收件/发件 + 多邮箱"二维模型丢失信息。
+// 2. mailbox 用 "<type>:<accountId|all|folderId>" 表达，避免云端"收件/发件 + 多邮箱"二维模型丢失信息。
+//    type 2 是用户自定义文件夹（mailbox = "2:<folderId>"），不分收发。
 // 3. 只返回 IMAP 需要的形状（uid/size/flags/内部日期/信封），一次请求替代桥端的多次拼接。
 
-const MAILBOX_RE = /^([01]):(all|\d+)$/;
+const MAILBOX_RE = /^([012]):(all|\d+)$/;
 const MAX_LIMIT = 200;
+// 自定义文件夹作用域的 type 值（与 mailboxes 里返回的 type 保持一致）
+const FOLDER_MAILBOX_TYPE = 2;
 
 function parseAddressList(value, fallback) {
 	if (value) {
@@ -41,21 +45,39 @@ const bridgeService = {
 		if (!matched) {
 			throw new BizError(t('bridgeBadMailbox'), 400);
 		}
+		const type = Number(matched[1]);
+		const target = matched[2];
+
+		// 2: 必须带具体 folderId，"2:all" 与 "2:0" 都不是合法目录
+		if (type === FOLDER_MAILBOX_TYPE) {
+			const folderId = Number(target);
+			if (target === 'all' || !Number.isInteger(folderId) || folderId <= 0) {
+				throw new BizError(t('bridgeBadMailbox'), 400);
+			}
+			return { type, accountId: null, folderId };
+		}
+
 		return {
-			type: Number(matched[1]),
-			accountId: matched[2] === 'all' ? null : Number(matched[2])
+			type,
+			accountId: target === 'all' ? null : Number(target),
+			folderId: null
 		};
 	},
 
-	scopeConditions(userId, { type, accountId }) {
+	scopeConditions(userId, { type, accountId, folderId }) {
 		// 草稿只存在于 IMAP 侧（APPEND 落库），不进 INBOX / Sent。
 		// 已注销邮箱（account.is_del = 1）的存量邮件同样排除，与上游 email/list 的 join 过滤对齐。
+		// 自定义文件夹（type 2）不分收发，只按 folder_id 收窄，其余过滤（草稿、注销邮箱）照旧生效。
 		const conditions = [
 			eq(email.userId, userId),
-			eq(email.type, type),
 			eq(email.draft, 0),
 			sql`EXISTS (SELECT 1 FROM account a WHERE a.account_id = ${email.accountId} AND a.is_del = ${isDel.NORMAL})`
 		];
+		if (type === FOLDER_MAILBOX_TYPE) {
+			conditions.push(eq(email.folderId, folderId));
+		} else {
+			conditions.push(eq(email.type, type));
+		}
 		if (accountId !== null) {
 			conditions.push(eq(email.accountId, accountId));
 		}
@@ -90,6 +112,23 @@ const bridgeService = {
 				type: emailConst.type.SEND,
 				accountId: row.accountId,
 				address: row.email
+			});
+		}
+
+		// 用户自定义文件夹：id 固定 "2:<folderId>"，与 email/folder 的 folderId 一致
+		const folders = await orm(c)
+			.select()
+			.from(folder)
+			.where(eq(folder.userId, userId))
+			.orderBy(asc(folder.sort), asc(folder.folderId))
+			.all();
+
+		for (const row of folders) {
+			list.push({
+				id: `${FOLDER_MAILBOX_TYPE}:${row.folderId}`,
+				name: row.name,
+				type: FOLDER_MAILBOX_TYPE,
+				folderId: row.folderId
 			});
 		}
 

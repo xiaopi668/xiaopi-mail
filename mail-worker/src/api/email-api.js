@@ -34,3 +34,9 @@ app.put('/email/read', async (c) => {
 	return c.json(result.ok());
 })
 
+// 归档到自定义文件夹：{ emailIds, folderId }，folderId = 0 表示移出文件夹
+app.put('/email/move', async (c) => {
+	const data = await emailService.move(c, await c.req.json(), userContext.getUserId(c));
+	return c.json(result.ok(data));
+})
+

@@ -28,10 +28,41 @@ import forwardMime from '../utils/forward-mime';
 import verifyUtils from '../utils/verify-utils';
 import { notifyMailWsFromContext } from '../websocket/notify';
 import proxyService from './proxy-service';
+import folderService from './folder-service';
 
 const emailService = {
 
 	async list(c, params, userId) {
+
+		// 自定义文件夹视图：只按 folder_id 过滤，忽略 type / accountId，
+		// 但保留 is_del = 0、email_id 游标与分页语义。folderId 不传或 0 时走原有逻辑。
+		const folderId = Number(params?.folderId) || 0;
+
+		if (folderId > 0) {
+			let folderSize = Number(params.size);
+			let folderFull = Number(params.full);
+
+			if (isNaN(folderSize)) {
+				folderSize = 10;
+			}
+
+			if (isNaN(folderFull)) {
+				folderFull = 1;
+			}
+
+			if (folderSize > 50) {
+				folderSize = 50;
+			}
+
+			return this.listByFolder(c, {
+				userId,
+				folderId,
+				emailId: Number(params.emailId) || 0,
+				timeSort: Number(params.timeSort),
+				full: folderFull === 1,
+				size: folderSize
+			});
+		}
 
 		let {
 			emailId,
@@ -172,6 +203,84 @@ const emailService = {
 			latestEmail = {
 				emailId: 0,
 				accountId: accountId,
+				userId: userId,
+			}
+		}
+
+		return { list, total: totalRow.total, latestEmail };
+	},
+
+	// 文件夹内的邮件：不分收发、不分邮箱（不 join account），只认 user_id + folder_id。
+	async listByFolder(c, { userId, folderId, emailId, timeSort, full, size }) {
+		const columns = full ? emailListColumns : emailBriefColumns;
+
+		const conditions = [
+			eq(email.userId, userId),
+			eq(email.isDel, isDel.NORMAL),
+			eq(email.folderId, folderId)
+		];
+
+		if (emailId) {
+			conditions.push(timeSort ? gt(email.emailId, emailId) : lt(email.emailId, emailId));
+		}
+
+		const query = orm(c)
+			.select({
+				...columns,
+				starId: star.starId
+			})
+			.from(email)
+			.leftJoin(
+				star,
+				and(
+					eq(star.emailId, email.emailId),
+					eq(star.userId, userId)
+				)
+			)
+			.where(and(...conditions));
+
+		if (timeSort) {
+			query.orderBy(asc(email.emailId));
+		} else {
+			query.orderBy(desc(email.emailId));
+		}
+
+		const listQuery = query.limit(size).all();
+
+		const totalQuery = orm(c).select({ total: count() }).from(email)
+			.where(and(
+				eq(email.userId, userId),
+				eq(email.isDel, isDel.NORMAL),
+				eq(email.folderId, folderId)))
+			.get();
+
+		const latestEmailQuery = orm(c).select({
+			emailId: email.emailId,
+			accountId: email.accountId,
+			userId: email.userId,
+		}).from(email).where(and(
+			eq(email.userId, userId),
+			eq(email.isDel, isDel.NORMAL),
+			eq(email.folderId, folderId)))
+			.orderBy(desc(email.emailId)).limit(1).get();
+
+		let [list, totalRow, latestEmail] = await Promise.all([listQuery, totalQuery, latestEmailQuery]);
+
+		list = list.map(item => ({
+			...item,
+			isStar: item.starId != null ? 1 : 0
+		}));
+
+		if (full) {
+			await this.emailAddAtt(c, list);
+		} else {
+			this.applyListText(list);
+		}
+
+		if (!latestEmail) {
+			latestEmail = {
+				emailId: 0,
+				accountId: 0,
 				userId: userId,
 			}
 		}
@@ -366,6 +475,36 @@ const emailService = {
 				eq(email.userId, userId),
 				inArray(email.emailId, emailIdList)))
 			.run();
+	},
+
+	// 归档到自定义文件夹：folderId = 0 表示移出文件夹（回到未归档）。
+	// emailIds 只匹配本人邮件，返回实际更新的行数。
+	async move(c, params, userId) {
+		const folderId = Number(params?.folderId ?? 0);
+
+		if (!Number.isInteger(folderId) || folderId < 0) {
+			throw new BizError(t('folderNotExist'), 400);
+		}
+
+		if (folderId > 0) {
+			await folderService.assertOwned(c, folderId, userId);
+		}
+
+		const emailIdList = Array.isArray(params?.emailIds)
+			? params.emailIds.map(Number).filter(id => Number.isInteger(id) && id > 0)
+			: [];
+
+		if (emailIdList.length === 0) {
+			return { moved: 0 };
+		}
+
+		const res = await orm(c).update(email).set({ folderId }).where(
+			and(
+				eq(email.userId, userId),
+				inArray(email.emailId, emailIdList)))
+			.run();
+
+		return { moved: Number(res?.meta?.changes ?? 0) };
 	},
 
 	receive(c, params, cidAttList, r2domain) {

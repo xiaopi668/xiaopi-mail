@@ -26,6 +26,8 @@ export const email = sqliteTable('email', {
 	unread: integer('unread').default(0).notNull(),
 	answered: integer('answered').default(0).notNull(),
 	draft: integer('draft').default(0).notNull(),
+	// 0 = 未归档（默认），>0 = 自定义文件夹 folder.folder_id
+	folderId: integer('folder_id').default(0).notNull(),
 	rawSize: integer('raw_size').default(0).notNull(),
 	createTime: text('create_time').default(sql`CURRENT_TIMESTAMP`).notNull(),
 	isDel: integer('is_del').default(0).notNull()

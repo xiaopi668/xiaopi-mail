@@ -81,6 +81,10 @@ const zh = {
 	'appPasswordNotExist': '应用密码不存在',
 	'appPasswordWrong': '应用密码错误',
 	'appPasswordLimit': '应用密码数量已达上限',
+	'folderNameEmpty': '文件夹名称不能为空',
+	'folderNameExists': '文件夹名称已存在',
+	'folderLimit': '文件夹数量已达上限',
+	'folderNotExist': '文件夹不存在',
 	perms: {
 		"邮件": "邮件",
 		"邮件发送": "邮件发送",

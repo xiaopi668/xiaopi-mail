@@ -21,4 +21,5 @@ import '../api/telegram-api'
 import '../api/oauth-api'
 import '../api/bridge-api'
 import '../api/app-password-api'
+import '../api/folder-api'
 export default app;
