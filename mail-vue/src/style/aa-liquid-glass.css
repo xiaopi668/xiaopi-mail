@@ -1,0 +1,560 @@
+/* ============================================================================
+   AA Liquid Glass 主题层
+   ----------------------------------------------------------------------------
+   设计来源：~/Documents/deepseek-harness/default-workspace/agents-anywhere-design
+   三条硬约束（照抄设计文档，别改）：
+     1. 画布是纯色，没有渐变 / 网格 / 噪点 / 光斑
+     2. 玻璃只给"浮在内容之上"的层：弹层、浮层、对话框、通知
+     3. 玻璃上不再叠高光，否则立刻变塑料
+   与 Element Plus 的关系：只覆盖 CSS 变量 + 少量组件外壳，不动组件结构。
+   ========================================================================= */
+
+/* ---------------------------------------------------------------- 令牌 */
+:root {
+  --aa-canvas: #ffffff;
+  --aa-card: #ffffff;
+  --aa-elevated: #f5f5f5;
+  --aa-text: #0a0a0a;
+  --aa-text-muted: #737373;
+  --aa-hairline: #e5e5e5;
+  --aa-input-border: #e5e5e5;
+  --aa-ring: #a1a1a1;
+  --aa-glass-tint: 92%;
+  --aa-radius-sm: 8px;
+  --aa-radius: 10px;
+  --aa-radius-lg: 14px;
+  --aa-radius-xl: 18px;
+  --aa-radius-pill: 9999px;
+  --aa-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -16px rgba(0, 0, 0, 0.24);
+  --aa-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+             "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+html.dark {
+  color-scheme: dark;
+  --aa-canvas: #0a0a0a;
+  --aa-card: #171717;
+  --aa-elevated: #262626;
+  --aa-text: #fafafa;
+  --aa-text-muted: #a1a1a1;
+  --aa-hairline: rgba(255, 255, 255, 0.1);
+  --aa-input-border: rgba(255, 255, 255, 0.15);
+  --aa-ring: #737373;
+  --aa-glass-tint: 70%;
+  --aa-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* ------------------------------------------------- 画布与排版 */
+html.dark body {
+  background: var(--aa-canvas);
+  color: var(--aa-text);
+}
+
+html.dark,
+html.dark body {
+  font-family: var(--aa-font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 设计文档明令禁止的装饰底：登录页那五朵飘动的云在这里退场 */
+#background-wrap {
+  display: none !important;
+}
+
+/* ------------------------------------------------- Element Plus 变量映射 */
+html.dark {
+  --el-bg-color: var(--aa-card);
+  --el-bg-color-page: var(--aa-canvas);
+  --el-bg-color-overlay: color-mix(in oklab, var(--aa-card) var(--aa-glass-tint), transparent);
+
+  --el-text-color-primary: var(--aa-text);
+  --el-text-color-regular: #d4d4d4;
+  --el-text-color-secondary: var(--aa-text-muted);
+  --el-text-color-placeholder: #737373;
+  --el-text-color-disabled: #525252;
+
+  --el-border-color: var(--aa-hairline);
+  --el-border-color-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
+  --el-border-color-dark: rgba(255, 255, 255, 0.16);
+  --el-border-color-darker: rgba(255, 255, 255, 0.2);
+
+  --el-fill-color: #1f1f1f;
+  --el-fill-color-light: #1a1a1a;
+  --el-fill-color-lighter: var(--aa-card);
+  --el-fill-color-extra-light: #141414;
+  --el-fill-color-dark: var(--aa-elevated);
+  --el-fill-color-blank: var(--aa-canvas);
+  --el-fill-color-darker: #2e2e2e;
+
+  /* 主色 = 近白。AA 界面本身不出彩色，行动色就是白色胶囊 */
+  --el-color-primary: #e5e5e5;
+  --el-color-primary-dark-2: #d4d4d4;
+  --el-color-primary-light-3: rgba(229, 229, 229, 0.4);
+  --el-color-primary-light-5: rgba(229, 229, 229, 0.28);
+  --el-color-primary-light-7: rgba(229, 229, 229, 0.16);
+  --el-color-primary-light-8: rgba(229, 229, 229, 0.1);
+  --el-color-primary-light-9: rgba(229, 229, 229, 0.06);
+
+  --el-border-radius-base: var(--aa-radius);
+  --el-border-radius-small: var(--aa-radius-sm);
+  --el-border-radius-round: var(--aa-radius-pill);
+
+  --el-box-shadow: var(--aa-shadow);
+  --el-box-shadow-light: var(--aa-shadow);
+  --el-box-shadow-lighter: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --el-box-shadow-dark: 0 12px 40px -12px rgba(0, 0, 0, 0.72);
+
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.3);
+  --el-disabled-bg-color: #1a1a1a;
+  --el-disabled-text-color: #525252;
+  --el-disabled-border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------------------------------------- 壳层：侧栏 / 顶栏 / 列表状态 */
+html.dark {
+  --aside-backgound: var(--aa-canvas);
+  --aside-menu-active-background: var(--aa-elevated);
+  --aside-right-border: inset -1px 0 0 0 var(--aa-hairline);
+  --email-hover-background: var(--aa-card);
+  --email-right-click-background: var(--aa-elevated);
+  --settings-page-background: var(--aa-canvas);
+  --extra-light-fill: var(--aa-card);
+  --light-ill: var(--aa-card);
+  --base-fill: var(--aa-elevated);
+  --light-border: var(--aa-hairline);
+  --light-border-color: var(--aa-hairline);
+  --base-border-color: var(--aa-hairline);
+  --dark-border: #3f3f3f;
+  --regular-text-color: var(--aa-text-muted);
+  --secondary-text-color: var(--aa-text-muted);
+  --form-desc-color: var(--aa-text-muted);
+  --scrollbar-track-color: #3f3f3f;
+  --search-hit-background: rgba(229, 229, 229, 0.18);
+  --login-switch-color: var(--aa-text);
+  --header-actions-border: inset 0 -1px 0 0 var(--aa-hairline);
+  --login-border: 1px solid var(--aa-hairline);
+}
+
+/* ------------------------------------------------------------- 玻璃层 */
+.aa-glass {
+  background: color-mix(in oklab, var(--aa-card) var(--aa-glass-tint), transparent);
+  border: 1px solid var(--aa-hairline);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--aa-shadow);
+}
+
+html.dark .el-popper,
+html.dark .el-dropdown__popper,
+html.dark .el-select__popper,
+html.dark .el-picker__popper,
+html.dark .el-popover.el-popper,
+html.dark .el-cascader__dropdown {
+  background: color-mix(in oklab, var(--aa-card) var(--aa-glass-tint), transparent) !important;
+  border: 1px solid var(--aa-hairline) !important;
+  border-radius: var(--aa-radius-lg) !important;
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--aa-shadow);
+
+  .el-popper__arrow::before {
+    background: color-mix(in oklab, var(--aa-card) 88%, transparent) !important;
+    border-color: var(--aa-hairline) !important;
+  }
+}
+
+html.dark .el-overlay {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.dark .el-dialog,
+html.dark .el-drawer,
+html.dark .el-message-box {
+  background: color-mix(in oklab, var(--aa-card) 82%, transparent);
+  border: 1px solid var(--aa-hairline);
+  border-radius: var(--aa-radius-xl);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--aa-shadow);
+}
+
+html.dark .el-message,
+html.dark .el-notification {
+  background: color-mix(in oklab, var(--aa-card) 80%, transparent);
+  border: 1px solid var(--aa-hairline);
+  border-radius: var(--aa-radius-lg);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
+/* ------------------------------------------------------- 控件细节 */
+html.dark .el-input__wrapper,
+html.dark .el-textarea__inner {
+  background-color: var(--aa-card);
+  box-shadow: 0 0 0 1px var(--aa-input-border) inset;
+  border-radius: var(--aa-radius);
+}
+
+html.dark .el-input__wrapper.is-focus,
+html.dark .el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--aa-ring) inset, 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+/* 主行动按钮 = 白色胶囊（文字颜色必须压成深色，否则白底白字） */
+html.dark .el-button--primary {
+  --el-button-bg-color: #fafafa;
+  --el-button-border-color: #fafafa;
+  --el-button-text-color: #0a0a0a;
+  --el-button-hover-bg-color: #e5e5e5;
+  --el-button-hover-border-color: #e5e5e5;
+  --el-button-hover-text-color: #0a0a0a;
+  --el-button-active-bg-color: #d4d4d4;
+  --el-button-active-border-color: #d4d4d4;
+  --el-button-active-text-color: #0a0a0a;
+  border-radius: var(--aa-radius-pill);
+}
+
+html.dark .el-button:not(.el-button--primary):not(.is-text):not(.is-link) {
+  background: var(--aa-card);
+  border-color: var(--aa-hairline);
+}
+
+html.dark .el-button:active {
+  transform: translateY(1px);
+}
+
+html.dark .el-tag,
+html.dark .el-tag--info {
+  background: var(--aa-elevated);
+  border-color: var(--aa-hairline);
+}
+
+html.dark .el-card,
+html.dark .el-table,
+html.dark .el-table tr,
+html.dark .el-table th.el-table__cell,
+html.dark .el-table td.el-table__cell {
+  background: transparent;
+  border-color: var(--aa-hairline);
+}
+
+html.dark .el-table th.el-table__cell {
+  background: var(--aa-canvas);
+  color: var(--aa-text-muted);
+  font-weight: 500;
+}
+
+/* ------------------------------------------------- 滚动条与焦点 */
+html.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+  border-radius: var(--aa-radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3f3f3f;
+  background-clip: content-box;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.dark :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- 登录页 */
+/* 1) 画布：干掉 #2980b9 → #6dd5fa 的渐变底（设计文档禁止彩色/渐变背景） */
+#login-box {
+  background: var(--aa-canvas) !important;
+  font-family: var(--aa-font) !important;
+}
+
+html.dark #login-box {
+  background: var(--aa-canvas) !important;
+}
+
+/* 2) 表单面板：暗色下用中景实心卡，而不是"浮在黑上的玻璃"——
+      设计文档写明玻璃在纯黑静止状态下不可见，卡片层级靠实心 + 发丝线 */
+@media (min-width: 768px) {
+  #login-box .container {
+    height: auto;
+    max-height: calc(100vh - 96px);
+    width: 440px;
+    margin-right: 64px;
+    padding: 40px;
+    border-radius: var(--aa-radius-xl);
+    border: 1px solid var(--aa-hairline);
+    box-shadow: var(--aa-shadow);
+  }
+
+  html.dark #login-box .container {
+    background: var(--aa-card) !important;
+  }
+
+  html:not(.dark) #login-box .container {
+    background: var(--aa-card) !important;
+  }
+}
+
+/* 3) 排版：600 字重 + 收紧字距，副标题降到 muted */
+#login-box .form-title {
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--aa-text);
+}
+
+#login-box .form-desc {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--aa-text-muted);
+}
+
+/* 4) 控件：输入 40px 高，主按钮白色胶囊 */
+#login-box .el-input__wrapper,
+#login-box .el-input-group__append {
+  min-height: 40px;
+}
+
+#login-box .el-input-group__append {
+  border-left: 1px solid var(--aa-hairline);
+}
+
+html.dark #login-box .el-button--primary {
+  height: 40px;
+}
+
+/* 5) 右下角 GitHub 链接：去掉蓝色图标与浮起阴影，降为次级信息 */
+#login-box .github {
+  background: transparent;
+  border-color: var(--aa-hairline);
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+#login-box .github:hover {
+  opacity: 1;
+}
+
+#login-box .github svg {
+  color: var(--aa-text-muted) !important;
+}
+
+/* --------------------------------------------------------- 主界面壳层 */
+/* 侧栏：主行动按钮是白色胶囊（原先是 #1890ff 蓝），菜单去边框 */
+html.dark .compose-bar {
+  background: #fafafa;
+  color: #0a0a0a;
+  border-radius: var(--aa-radius-pill);
+  height: 40px;
+}
+
+html.dark .compose-bar:hover {
+  background: #e5e5e5;
+}
+
+html.dark .compose-bar svg {
+  color: #0a0a0a;
+}
+
+html.dark .el-menu {
+  background: transparent;
+  border-right: none;
+}
+
+html.dark .choose-item {
+  border-radius: var(--aa-radius);
+}
+
+/* 顶栏与列表工具条：用 1px 发丝线分区，不靠背景色块 */
+html.dark .header {
+  box-shadow: inset 0 -1px 0 0 var(--aa-hairline);
+}
+
+html.dark .header-actions {
+  background: var(--aa-canvas);
+  box-shadow: inset 0 -1px 0 0 var(--aa-hairline);
+}
+
+/* 列表行：行间发丝线 + 卡片色 hover（不改行高，避免打断虚拟滚动） */
+html.dark .email-row {
+  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+html.dark .email-row:hover {
+  background: var(--aa-card);
+}
+
+/* 搜索框：18px 圆角的中景输入面 */
+html.dark .search-placeholder {
+  height: 38px;
+  border-radius: var(--aa-radius-lg);
+  background: var(--aa-card);
+  box-shadow: inset 0 0 0 1px var(--aa-hairline);
+  color: var(--aa-text-muted);
+}
+
+/* ------------------------------------------------- 浅色主题的行动色 */
+/* AA 浅色下行动色是深色胶囊，蓝色 #1890ff 不再作为主按钮底色 */
+html:not(.dark) .compose-bar {
+  background: #171717;
+  color: #fafafa;
+  border-radius: var(--aa-radius-pill);
+  height: 40px;
+}
+
+html:not(.dark) .compose-bar:hover {
+  background: #262626;
+}
+
+html:not(.dark) .compose-bar svg {
+  color: #fafafa;
+}
+
+/* ------------------------------------------------------------- 详情页 */
+/* 邮件正文是一张"纸"：内容保留自己的颜色，但外框与画布分层。
+   原先暗色下会盖一层 rgba(30,30,30,.2) 的蒙层把白底压成灰底，这里去掉。 */
+html.dark {
+  --message-block-color: transparent;
+}
+
+html.dark .shadow-html {
+  background: #ffffff;
+  border-radius: var(--aa-radius-lg);
+  border: 1px solid var(--aa-hairline);
+  box-shadow: var(--aa-shadow);
+  padding: 22px 26px;
+}
+
+html.dark .email-text {
+  color: var(--aa-text);
+}
+
+html.dark .email-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+html.dark .email-info {
+  font-size: 13px;
+  color: var(--aa-text-muted);
+}
+
+/* ------------------------------------------------------------ 设置页 */
+html.dark .settings-page .title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--aa-text-muted);
+  margin: 28px 0 10px;
+}
+
+/* "修改" 之类的小链接：原先是 #4dabff，改成正文色 + 下划线，可点性靠下划线表达 */
+html.dark .settings-page .edit-name {
+  color: var(--aa-text) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* 主题预览缩略图里的强调块原先是 #91caff / #409eff，换成中性灰 */
+html.dark .theme-preview .preview-sidebar i:first-child,
+html:not(.dark) .theme-preview .preview-sidebar i:first-child {
+  background: #a1a1a1 !important;
+}
+
+html.dark .theme-preview.preview-dark .preview-sidebar i:first-child {
+  background: #d4d4d4 !important;
+}
+
+/* ------------------------------------------------------------ 撰写器 */
+/* 撰写器整屏遮罩：AA 里任何浮层都配一层 blur 的 scrim（官网 dialog 是 blur 7px）。
+   没有这层，玻璃面板下面就是纯黑画布 —— 无可透之物，玻璃自然"看不见"。 */
+html.dark .send::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  pointer-events: none;
+}
+
+html.dark .write-box {
+  /* 组件自己的 .write-box 规则在懒加载样式里、晚于本文件注入，同特异性会反超：
+     background 与 border-radius 都必须提权，否则面板永远是组件写死的
+     实心 var(--el-bg-color) + 8px 圆角 —— 那样只是"一块深色板"，不是玻璃。 */
+  /* 玻璃层：比画布亮一档 + 高透明度，让下面被 scrim 模糊过的列表透上来 */
+  background: color-mix(in oklab, #1f1f1f 55%, transparent) !important;
+  position: relative;
+  z-index: 1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--aa-radius-xl) !important;
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  /* 上缘 1px 亮线：玻璃厚度，只用 screen 混合的一层，不加第二层高光 */
+  box-shadow: 0 24px 64px -24px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+/* 编辑器区域要跟着透，否则玻璃只剩一圈边框在起作用 */
+html.dark .write-box .tox-edit-area,
+html.dark .write-box .tox-edit-area__iframe,
+html.dark .write-box .editor-box,
+html.dark .write-box .container {
+  background: transparent !important;
+}
+
+/* TinyMCE 的选中态默认用品牌蓝，压成中性灰 */
+html.dark .tox .tox-tbtn--enabled,
+html.dark .tox .tox-tbtn--enabled:hover,
+html.dark .tox .tox-listbox--selected {
+  background: #2e2e2e !important;
+  color: var(--aa-text) !important;
+}
+
+html.dark .tox .tox-toolbar,
+html.dark .tox .tox-toolbar__primary,
+html.dark .tox .tox-toolbar-overlord {
+  background: transparent !important;
+}
+
+/* TinyMCE 工具栏：把品牌蓝的选中态彻底压平（含字号下拉这类 listbox） */
+html.dark .tox .tox-tbtn,
+html.dark .tox .tox-listbox,
+html.dark .tox .tox-split-button {
+  background: transparent !important;
+}
+
+html.dark .tox .tox-tbtn:hover,
+html.dark .tox .tox-listbox:hover {
+  background: #2e2e2e !important;
+}
+
+html.dark .tox [aria-pressed="true"],
+html.dark .tox .tox-tbtn--enabled,
+html.dark .tox .tox-listbox--selected {
+  background: #2e2e2e !important;
+  color: var(--aa-text) !important;
+}
