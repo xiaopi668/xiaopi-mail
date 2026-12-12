@@ -229,6 +229,10 @@ async v3_7DB(c) {
 | `mail-worker/src/api/login-api.js` | 改 | `/login` 按 `appPassword` 字段分流 |
 | `mail-worker/src/i18n/{zh,en}.js` | 改 | 新增 `bridgeBadAppend`、`bridgeAppendTooLarge`、`appPassword*` 共 7 个顶层 key（注意：必须放顶层，`perms` 子对象里取不到） |
 | `mail-worker/test/bridge-append.spec.js`、`test/app-password.spec.js` | 新增 | 18 条用例，见 §2 |
+| `mail-vue/src/style/aa-liquid-glass.css` | 新增 | AA Liquid Glass 主题层（令牌 + Element Plus 变量映射 + 玻璃外壳），见 [UI.md](./UI.md) |
+| `mail-vue/src/main.js` | 改 | 引入主题层，位置必须在 Element Plus 暗色变量之后 |
+| `doc/ui/*.png` | 新增 | 界面验收截图（登录 / 收件箱 / 详情 / 设置 / 撰写器，暗色） |
+| `doc/ui/harness.py` | 新增 | 截图脚手架：只读 dist + 桩接口 + 自动登录 + 重试式点击 |
 
 > 协议桥（SMTP/IMAP/POP3）的接入方案、relay 侧改动与验收清单见 [BRIDGE.md](./BRIDGE.md)。
 
