@@ -103,12 +103,27 @@ CLICK_SCRIPT = """<script>
     document.title = 'probe-done';
   }
 
+  var how = sessionStorage.getItem('shotEvent') || 'click';
   function clickOnce() {
     var el = document.querySelector(sel);
     if (!el) return false;
-    el.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
-    el.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
-    el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
+    if (how === 'contextmenu') {
+      el.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, view: window,
+        clientX: 600, clientY: 200, button: 2}));
+    } else if (how === 'hover') {
+      // mouseenter/pointerenter 不冒泡：沿祖先链一路派发，命中真正的 trigger 节点
+      var node = el;
+      for (var k = 0; node && k < 4; k++, node = node.parentElement) {
+        node.dispatchEvent(new PointerEvent('pointerenter', {bubbles: false}));
+        node.dispatchEvent(new PointerEvent('pointerover', {bubbles: true}));
+        node.dispatchEvent(new MouseEvent('mouseenter', {bubbles: false}));
+        node.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
+      }
+    } else {
+      el.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+      el.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
+      el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
+    }
     clicks++;
     return true;
   }
@@ -137,6 +152,8 @@ class Handler(SimpleHTTPRequestHandler):
     click = ""
     theme = "dark"
     probe = ""
+    event = "click"
+    account_panel = False
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
@@ -156,10 +173,11 @@ class Handler(SimpleHTTPRequestHandler):
             dark = "true" if self.theme == "dark" else "false"
             html = ("<!doctype html><meta charset=utf-8><script>"
                     "localStorage.setItem('token','stub-token');"
-                    "localStorage.setItem('ui', JSON.stringify({accountShow:false,dark:%s}));"
+                    "localStorage.setItem('ui', JSON.stringify({accountShow:%s,dark:%s}));"
                     "sessionStorage.setItem('shotClick', %r);"
                     "sessionStorage.setItem('shotProbe', %r);"
-                    "location.replace(%r);</script>") % (dark, self.click, self.probe, self.stage)
+                    "sessionStorage.setItem('shotEvent', %r);"
+                    "location.replace(%r);</script>") % ("true" if self.account_panel else "false", dark, self.click, self.probe, self.event, self.stage)
             return self._send(html.encode(), "text/html; charset=utf-8")
 
         if path.startswith("/api/my/loginUserInfo"):
@@ -173,7 +191,11 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/email/latest"):
             return self._send(ok([]))
         if path.startswith("/api/setting/websiteConfig"):
-            return self._send(ok(SETTINGS))
+            data = dict(SETTINGS)
+            # 左侧邮箱列表面板只在 manyEmail === 0 时展开
+            if self.account_panel:
+                data["manyEmail"] = 0
+            return self._send(ok(data))
         if path.startswith("/api/"):
             return self._send(ok([]))
 
@@ -211,13 +233,18 @@ def main():
     ap.add_argument("--stage", default="/inbox")
     ap.add_argument("--click", default="")
     ap.add_argument("--theme", default="dark", choices=["dark", "light"])
+    ap.add_argument("--account-panel", action="store_true", help="打开左侧邮箱列表面板")
     ap.add_argument("--probe", default="", help="点击后执行的 JS 表达式，结果写进 #probeout")
+    ap.add_argument("--event", default="click", choices=["click", "contextmenu", "hover"],
+                    help="触发方式：普通点击 / 右键菜单 / 悬停")
     args = ap.parse_args()
 
     Handler.stage = args.stage
     Handler.click = args.click
     Handler.theme = args.theme
     Handler.probe = args.probe
+    Handler.event = args.event
+    Handler.account_panel = args.account_panel
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 
 
