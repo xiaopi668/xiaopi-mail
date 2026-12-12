@@ -558,3 +558,75 @@ html.dark .tox .tox-listbox--selected {
   background: #2e2e2e !important;
   color: var(--aa-text) !important;
 }
+
+/* --------------------------------------------------------- 菜单（浮层） */
+/* 菜单外壳已经有玻璃（半透明 + blur + 发丝线 + 14px 圆角），
+   但内部是 Element 默认的 0px padding、0px 圆角、上下不对称的 10px 14px 5px。 */
+html.dark {
+  --el-dropdown-menuItem-hover-fill: var(--aa-elevated);
+  --el-dropdown-menuItem-hover-color: var(--aa-text);
+}
+
+html.dark .el-dropdown-menu {
+  padding: 6px;
+  background: transparent;
+}
+
+html.dark .el-dropdown-menu__item {
+  border-radius: var(--aa-radius-sm);
+  padding: 8px 10px !important;
+  line-height: 20px;
+  color: var(--aa-text);
+}
+
+html.dark .el-dropdown-menu__item--divided {
+  margin-top: 4px;
+  border-top: 1px solid var(--aa-hairline);
+  padding-top: 8px;
+}
+
+/* ------------------------------------------------- 设置页：分组靠发丝线 */
+/* AA 的分组方式是"留白 + 1px 发丝线"，不是靠大片空白。 */
+html.dark .settings-page .box {
+  padding: 28px 40px 36px;
+}
+
+html.dark .settings-page .title {
+  margin: 20px 0 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--aa-hairline);
+}
+
+html.dark .settings-page .title:first-child {
+  margin-top: 0;
+}
+
+/* ------------------------------------------------------------ 圆角统一 */
+/* 账户卡：组件是 8px + #171717，选中态还用了 #39393A（比中景亮一档，超出 AA 的灰阶）。
+   统一到中景卡：14px 圆角 + 发丝线 + 悬浮/选中用 accent(#262626)。 */
+html.dark .account-box .item {
+  border-radius: var(--aa-radius-lg) !important;
+  background-color: var(--aa-card) !important;
+  border: 1px solid var(--aa-hairline);
+  box-shadow: none !important;
+}
+
+html.dark .account-box .item:hover {
+  background-color: #1f1f1f !important;
+}
+
+html.dark .account-box .item-choose,
+html.dark .account-box .item-choose:hover {
+  background-color: var(--aa-elevated) !important;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* 邮件列表这块"纸"：左上角起圆角，读作浮在画布上的一层，而不是一条直边 */
+html.dark .email-container {
+  border-radius: var(--aa-radius-xl) 0 0 0;
+  overflow: hidden;
+}
+
+html.dark .main-view {
+  border-radius: var(--aa-radius-xl) 0 0 0;
+}
