@@ -23,7 +23,8 @@ import {useSettingStore} from "@/store/setting.js";
 import emailScroll from "@/components/email-scroll/index.vue"
 import {emailList, emailDelete, emailLatest, emailRead} from "@/request/email.js";
 import {starAdd, starCancel} from "@/request/star.js";
-import {defineOptions, onBeforeUnmount, onMounted, ref, watch} from "vue";
+import {computed, defineOptions, onBeforeUnmount, onMounted, ref, watch} from "vue";
+import {useRoute} from "vue-router";
 import {sleep} from "@/utils/time-utils.js";
 import router from "@/router/index.js";
 import {
@@ -36,7 +37,13 @@ defineOptions({
 })
 
 const emailStore = useEmailStore();
+const route = useRoute()
+// 侧栏点文件夹时用 query 切换列表，不需要新增路由
+const currentFolderId = computed(() => Number(route.query.folderId) || 0)
 const accountStore = useAccountStore();
+watch(currentFolderId, () => {
+  scroll.value?.refreshList?.()
+})
 const settingStore = useSettingStore();
 const scroll = ref({})
 const existIds = new Set();
@@ -174,8 +181,9 @@ function cancelStar(email) {
 function getEmailList(emailId, size) {
   const accountId =  accountStore.currentAccountId;
   const allReceive = accountStore.currentAccount.allReceive;
+  const folderId = currentFolderId.value;
   return emailStore.fetchList(full =>
-    emailList(accountId, allReceive, emailId, 0, size, 0, full, emailStore.searchParams)
+    emailList(accountId, allReceive, emailId, 0, size, 0, full, emailStore.searchParams, folderId)
   ).then(data => {
     data.latestEmail.reqAccountId = accountId;
     data.latestEmail.allReceive = allReceive;

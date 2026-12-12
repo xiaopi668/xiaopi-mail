@@ -30,6 +30,31 @@
           <Icon icon="solar:star-line-duotone" width="20" height="20" />
           <span class="menu-name" style="margin-left: 16px">{{$t('starred')}}</span>
         </el-menu-item>
+        <div class="folder-title">
+          <span>{{ $t('folders') }}</span>
+          <Icon class="folder-add" icon="ion:add-outline" width="16" height="16" @click="openFolderDialog()"/>
+        </div>
+        <div v-if="!folderStore.list.length" class="folder-empty">{{ $t('folderEmpty') }}</div>
+        <el-menu-item
+            v-for="folder in folderStore.list"
+            :key="folder.folderId"
+            :index="'folder-' + folder.folderId"
+            :class="activeFolderId === folder.folderId ? 'choose-item' : ''"
+            @click="openFolder(folder)"
+        >
+          <Icon icon="fluent:folder-16-regular" width="20" height="20"/>
+          <span class="menu-name" style="margin-left: 16px">{{ folder.name }}</span>
+          <span class="folder-count" v-if="folder.total">{{ folder.total }}</span>
+          <el-dropdown trigger="click" @click.stop>
+            <span class="folder-more" @click.stop>•••</span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item @click.stop="openFolderDialog(folder)">{{ $t('rename') }}</el-dropdown-item>
+                <el-dropdown-item @click.stop="removeFolder(folder)">{{ $t('deleteFolder') }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </el-menu-item>
         <el-menu-item @click="router.push({name: 'setting'})" index="setting"
                       :class="route.meta.name === 'setting' ? 'choose-item' : ''">
           <Icon icon="fluent:settings-48-regular" width="20" height="20" />
@@ -70,18 +95,86 @@
         </el-menu-item>
       </el-menu>
     </div>
+    <el-dialog v-model="folderDialog" append-to-body width="380px"
+               :title="folderForm.folderId ? $t('rename') : $t('newFolder')">
+      <el-input v-model="folderForm.name" maxlength="40" :placeholder="$t('folderNamePlaceholder')"
+                @keyup.enter="submitFolder"/>
+      <template #footer>
+        <el-button @click="folderDialog = false">{{ $t('cancel') }}</el-button>
+        <el-button type="primary" @click="submitFolder">{{ $t('save') }}</el-button>
+      </template>
+    </el-dialog>
   </el-scrollbar>
 </template>
 
 <script setup>
 import router from "@/router/index.js";
-import {computed} from "vue";
+import {computed, onMounted, ref} from "vue";
 import { useRoute } from "vue-router";
+import {useFolderStore} from "@/store/folder.js";
+import i18n from "@/i18n/index.js";
 import {Icon} from "@iconify/vue";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 
 const settingStore = useSettingStore();
+const folderStore = useFolderStore();
+const folderDialog = ref(false);
+const folderForm = ref({folderId: 0, name: ''});
+const activeFolderId = computed(() => Number(route.query.folderId) || 0);
+
+onMounted(() => {
+  folderStore.load().catch(() => {})
+})
+
+function openFolder(folder) {
+  router.push({name: 'email', query: {folderId: folder.folderId}})
+}
+
+function openFolderDialog(folder) {
+  folderForm.value = {
+    folderId: folder?.folderId || 0,
+    name: folder?.name || ''
+  }
+  folderDialog.value = true
+}
+
+async function submitFolder() {
+  const name = folderForm.value.name.trim().slice(0, 40)
+  if (!name) {
+    return
+  }
+  try {
+    if (folderForm.value.folderId) {
+      await folderStore.rename(folderForm.value.folderId, name)
+    } else {
+      await folderStore.add(name)
+    }
+    folderDialog.value = false
+  } catch (e) {
+    // 错误提示由 axios 拦截器统一处理
+  }
+}
+
+async function removeFolder(folder) {
+  try {
+    await ElMessageBox.confirm(i18n.global.t('deleteFolderHint'), i18n.global.t('deleteFolder'), {
+      confirmButtonText: i18n.global.t('save'),
+      cancelButtonText: i18n.global.t('cancel'),
+      type: 'warning'
+    })
+  } catch (e) {
+    return
+  }
+  try {
+    await folderStore.remove(folder.folderId)
+    if (activeFolderId.value === folder.folderId) {
+      router.push({name: 'email'})
+    }
+  } catch (e) {
+    // 交给拦截器
+  }
+}
 const uiStore = useUiStore();
 const route = useRoute();
 const logoUrl = `${import.meta.env.BASE_URL}mail.png`
@@ -230,5 +323,52 @@ function openCompose() {
 
 .scroll {
 
+}
+
+.folder-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 4px 22px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.folder-add {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.folder-add:hover {
+  opacity: 1;
+}
+
+.folder-empty {
+  padding: 4px 22px 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.folder-count {
+  margin-left: auto;
+  margin-right: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.folder-more {
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.el-menu-item:hover .folder-more {
+  opacity: 0.6;
+}
+
+.el-menu-item:hover .folder-more:hover {
+  opacity: 1;
 }
 </style>

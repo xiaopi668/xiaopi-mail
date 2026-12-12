@@ -630,3 +630,18 @@ html.dark .email-container {
 html.dark .main-view {
   border-radius: var(--aa-radius-xl) 0 0 0;
 }
+
+/* ------------------------------------------------- 账户卡里的图标去色 */
+/* 模板里给的是 brand 色（#fccb1a 信封 / #23c4f1 文件夹）和多色图标，
+   color 属性改不动多色 SVG，用滤镜统一压成中性：形状仍然区分"全部接收"状态，
+   但不再在近黑画布上跳出一块亮色。 */
+html.dark .account-box .item .opt svg {
+  filter: grayscale(1);
+  opacity: 0.78;
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+html.dark .account-box .item .opt svg:hover {
+  filter: grayscale(1) brightness(1.3);
+  opacity: 1;
+}

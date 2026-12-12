@@ -220,6 +220,14 @@
               </div>
             </template>
           </el-dropdown-item>
+          <el-dropdown-item v-if="['email'].includes(props.type) && folderStore.list.length" @click="openMoveDialog">
+            <template #default>
+              <div class="right-dropdown-item">
+                <Icon icon="fluent:folder-16-regular" width="20" height="20" />
+                <span>{{t('moveToFolder')}}</span>
+              </div>
+            </template>
+          </el-dropdown-item>
           <el-dropdown-item @click="rightDelete(rightClickEmail.emailId)">
             <template #default>
               <div class="right-dropdown-item">
@@ -231,6 +239,18 @@
         </el-dropdown-menu>
       </template>
     </el-dropdown>
+    <el-dialog v-model="moveDialog" append-to-body width="360px" :title="t('moveToFolder')">
+      <el-radio-group v-model="moveTarget" class="move-group">
+        <el-radio v-for="folder in folderStore.list" :key="folder.folderId" :value="folder.folderId" border>
+          {{ folder.name }}
+        </el-radio>
+        <el-radio v-if="currentFolderId" :value="0" border>{{ t('removeFromFolder') }}</el-radio>
+      </el-radio-group>
+      <template #footer>
+        <el-button @click="moveDialog = false">{{ t('cancel') }}</el-button>
+        <el-button type="primary" @click="submitMove">{{ t('save') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -241,6 +261,9 @@ import {computed, onActivated, reactive, ref, watch, nextTick, onMounted, onUnmo
 import {useEmailStore} from "@/store/email.js";
 import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
+import {useFolderStore} from "@/store/folder.js";
+import {emailMove} from "@/request/email.js";
+import {useRoute} from "vue-router";
 import {sleep} from "@/utils/time-utils.js"
 import {fromNow} from "@/utils/day.js";
 import {useI18n} from "vue-i18n";
@@ -305,6 +328,29 @@ const props = defineProps({
 const emit = defineEmits(['jump', 'refresh-before', 'refresh-success', 'delete-draft', 'right-search'])
 
 const {t} = useI18n()
+const folderStore = useFolderStore()
+const route = useRoute()
+const moveDialog = ref(false)
+const moveTarget = ref(null)
+// 只允许把"收件箱里/文件夹里"的邮件移动，发件箱与全部邮件视图不提供
+const currentFolderId = computed(() => Number(route.query.folderId) || 0)
+
+function openMoveDialog() {
+  moveTarget.value = currentFolderId.value || null
+  moveDialog.value = true
+}
+
+async function submitMove() {
+  if (moveTarget.value === null) {
+    return
+  }
+  await emailMove([rightClickEmail.value.emailId], moveTarget.value)
+  moveDialog.value = false
+  refreshList()
+  if (moveTarget.value !== currentFolderId.value) {
+    ElMessage.success(t('moveToFolder'))
+  }
+}
 const settingStore = useSettingStore()
 const uiStore = useUiStore();
 const emailStore = useEmailStore();
@@ -1443,3 +1489,15 @@ ul {
 }
 
 </style>
+
+.move-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.move-group .el-radio {
+  margin-right: 0;
+  width: 100%;
+}

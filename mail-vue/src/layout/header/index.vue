@@ -2,7 +2,7 @@
   <div class="header">
     <div class="header-btn">
       <hanburger @click="changeAside"></hanburger>
-      <span class="breadcrumb-item">{{ $t(route.meta.title) }}</span>
+      <span class="breadcrumb-item">{{ folderName || $t(route.meta.title) }}</span>
     </div>
     <div v-perm="'email:send'" class="writer-box">
       <el-button
@@ -108,6 +108,7 @@ import {useUserStore} from "@/store/user.js";
 import {useRoute} from "vue-router";
 import {computed, onBeforeUnmount, onMounted, ref} from "vue";
 import {useSettingStore} from "@/store/setting.js";
+import {useFolderStore} from "@/store/folder.js";
 import {hasPerm} from "@/perm/perm.js"
 import {useI18n} from "vue-i18n";
 import {setExtend} from "@/utils/day.js"
@@ -117,7 +118,10 @@ import {useEmailStore} from '@/store/email.js'
 import {useSendStore} from '@/store/send.js'
 
 const {t} = useI18n();
-const route = useRoute();
+const route = useRoute()
+const folderStore = useFolderStore()
+// 文件夹视图下把面包屑换成文件夹名，否则会一直显示"收件箱"
+const folderName = computed(() => folderStore.nameOf(Number(route.query.folderId) || 0));
 const settingStore = useSettingStore();
 const userStore = useUserStore();
 const uiStore = useUiStore();
