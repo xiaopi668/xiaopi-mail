@@ -163,6 +163,15 @@ async v3_7DB(c) {
 **硬规则**：只追加，不改历史迁移函数；`CREATE TABLE IF NOT EXISTS`、`ALTER TABLE ... try/catch`、`CREATE INDEX IF NOT EXISTS` 三种写法保持原样风格。
 跑 `test/init.spec.js` 验证幂等。
 
+**新增迁移必须把 `src/init/init.js` 顶部的 `DB_VERSION` +1。**
+
+这条是血泪教训：迁移原先只由 `constant.SETTING_VERSION` 的变化触发（`dbInit.init` 挂在设置缓存的重建路径上），
+于是"加了一张表但没动设置版本"时，KV 缓存仍然命中 → 迁移从不执行 → 线上直接报
+`Failed query: select "folder_id", "name", "sort" from "folder"`。
+
+现在 schema 版本独立成常量，随设置缓存一起写入；缓存里没这个字段、或版本落后，都会触发迁移。
+加迁移时只改 `init.js` 一处，别再指望 `SETTING_VERSION`。回归用例：`test/migration.spec.js`。
+
 ### Step 3 — 双份 i18n 同步
 
 - 后端：`src/i18n/zh.js` / `src/i18n/en.js`（约 109 键）
@@ -189,6 +198,7 @@ async v3_7DB(c) {
    → 任何"看 HTTP 状态码"的客户端/监控/CLI 都会误判。统一状态码是跨前后端改动，登记在 §7。
 2. **`Authorization` 放裸 JWT**，不加 `Bearer `。加前缀会被 `token.split('.')` 当成非法 token。
 3. **`setting` 是单行 70 字段的巨型配置表**，写入后必须 `settingService.refresh` 或 bump `SETTING_VERSION` 才会生效。
+   `SETTING_VERSION` 只管设置缓存过期，**不负责拉库结构**——库结构由 `init.js` 的 `DB_VERSION` 决定。
 4. **超管身份 = `env.admin` 邮箱字符串比对**（`security.js`）。改这个变量等于换超管；角色表里的 `admin` 名字与超管权限无关。
 5. **权限是按路径前缀匹配的静态表**（`requirePerms` / `premKey`）。新增路径必须同时进两张表。
 6. **数据库没有 migration 框架**，全靠 `init/init.js` 里逐版本的 try/catch 幂等语句；初始化会在第一次请求时自动触发（`settingService.query` → `dbInit.init`）。

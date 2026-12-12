@@ -19,6 +19,8 @@ const settingService = {
 		settingRow.resendTokens = JSON.parse(settingRow.resendTokens);
 		settingRow.r2Domain = '';
 		settingRow.version = constant.SETTING_VERSION;
+		// 把 schema 版本一起写进缓存：下次请求能直接看出"库结构变了"
+		settingRow.schema = dbInit.version;
 		await c.env.kv.put(KvConst.SETTING, JSON.stringify(settingRow));
 		return this.load(c, settingRow);
 	},
@@ -26,13 +28,14 @@ const settingService = {
 	async query(c) {
 
 		const current = c.get?.('setting');
-		if (current?.version === constant.SETTING_VERSION) {
+		if (current?.version === constant.SETTING_VERSION && current?.schema === dbInit.version) {
 			return current;
 		}
 
 		const setting = await c.env.kv.get(KvConst.SETTING, { type: 'json' });
 
-		if (setting?.version !== constant.SETTING_VERSION) {
+		// 设置缓存过期，或库结构版本落后（或缓存里根本没有 schema 字段）→ 跑迁移再重建缓存
+		if (setting?.version !== constant.SETTING_VERSION || setting?.schema !== dbInit.version) {
 			await dbInit.init(c);
 			return this.refresh(c);
 		}

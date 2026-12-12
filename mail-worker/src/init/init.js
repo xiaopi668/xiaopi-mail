@@ -1,5 +1,11 @@
 import userService from '../service/user-service';
 
+// 数据库 schema 版本。**每次新增迁移函数都必须 +1**。
+// 它和 constant.SETTING_VERSION 是两件事：后者管"设置缓存过期"，
+// 这个管"库结构是否需要迁移"。此前两者混用，加了迁移却没动设置版本时，
+// KV 缓存仍然命中 → dbInit.init 从不执行 → 线上查询直接报 no such table。
+const DB_VERSION = 390;
+
 const dbInit = {
 	async init(c) {
 		await this.intDB(c);
@@ -592,4 +598,6 @@ const dbInit = {
 		}
 	},
 };
+dbInit.version = DB_VERSION;
+
 export { dbInit };
