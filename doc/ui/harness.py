@@ -16,6 +16,7 @@
 import argparse
 import json
 import os
+from urllib.parse import parse_qs, urlparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.abspath("mail-worker/dist")
@@ -70,6 +71,11 @@ MAILS = [
      "text": "", "content": "<p>Invoice ready.</p>", "code": "",
      "messageId": "<inv@stripe.com>", "senderEmail": "",
      "createTime": "2026-12-10 15:02:00", "attList": []},
+]
+
+FOLDERS = [
+    {"folderId": 1, "name": "账单", "sort": 0, "total": 2},
+    {"folderId": 2, "name": "项目 A", "sort": 0, "total": 1},
 ]
 
 SETTINGS = {"register": 1, "title": "Cloud Mail", "manyEmail": 1, "addEmail": 1,
@@ -184,8 +190,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send(ok(USER))
         if path.startswith("/api/account/list"):
             return self._send(ok([ACCOUNT]))
+        if path.startswith("/api/folder/list"):
+            return self._send(ok(FOLDERS))
         if path.startswith("/api/email/list"):
-            return self._send(ok({"list": MAILS, "total": len(MAILS), "latestEmail": MAILS[0]}))
+            query = parse_qs(urlparse(self.path).query)
+            folder_id = int((query.get("folderId") or ["0"])[0] or 0)
+            mails = MAILS
+            if folder_id > 0:
+                # 桩数据：folderId=1 命中前两封，其余文件夹给一封
+                mails = MAILS[:2] if folder_id == 1 else MAILS[2:3]
+            return self._send(ok({"list": mails, "total": len(mails), "latestEmail": mails[0]}))
         if path.startswith("/api/email/attList"):
             return self._send(ok([]))
         if path.startswith("/api/email/latest"):

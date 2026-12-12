@@ -62,9 +62,13 @@ IMAP 要求 UID 在一个 `uidValidity` 周期内**单调递增且不复用**。
 | POST | `/api/bridge/append` | IMAP `APPEND`：上送 base64 原始 RFC822 → 解析、落库、写附件，返回 `{ uid, draft, size, attachments }` |
 | PUT | `/api/bridge/flags` | 批量置 `\Seen` / `\Answered`；`WHERE user_id` 兜底越权 |
 
-**mailbox 语法**：`"<type>:<accountId|all>"`，`type` 0=收件 1=发件。
-例：`0:all` = 全部收件、`1:all` = 全部发件、`0:7` = accountId 7 的收件箱。
+**mailbox 语法**：`"<type>:<accountId|all|folderId>"`，`type` 0=收件 1=发件 2=自定义文件夹。
+例：`0:all` = 全部收件、`1:all` = 全部发件、`0:7` = accountId 7 的收件箱、
+`2:3` = 用户文件夹 3（不分收发）。
 非法值返回 `code=400`（`bridgeBadMailbox`）。
+
+> `2:` 必须带具体 folderId：`2:all` 与 `2:0` 都不是合法目录 —— 文件夹是用户私有命名空间，
+> 没有"全部文件夹"这种聚合视图。
 
 **`INBOX` 的确切范围**（`0:all`）：
 
@@ -73,6 +77,7 @@ IMAP 要求 UID 在一个 `uidValidity` 周期内**单调递增且不复用**。
 | `INBOX` | `0:all` | `user_id = 本人` ∧ `type = 0` ∧ `draft = 0` ∧ `is_del = 0` ∧ `status ≠ 6(SAVING)` ∧ **所属 account 未注销** |
 | `Sent` | `1:all` | 同上，`type = 1` |
 | `INBOX/<address>` | `0:<accountId>` | 在上述条件上再加 `account_id = <id>` |
+| 用户文件夹 | `2:<folderId>` | `folder_id = <id>`，不分收发（收件与发件都可能被归档进同一个文件夹） |
 
 **不进 INBOX 的**：无人收件（`user_id = 0`，落在「全部邮件」而不是某人的收件箱）、收信中的半成品（`status = 6`）、已软删（`is_del = 1`）、APPEND 出的草稿（`draft = 1`）、已注销邮箱的存量邮件、别人的邮件。
 

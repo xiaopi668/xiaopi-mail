@@ -229,6 +229,12 @@ async v3_7DB(c) {
 | `mail-worker/src/api/login-api.js` | 改 | `/login` 按 `appPassword` 字段分流 |
 | `mail-worker/src/i18n/{zh,en}.js` | 改 | 新增 `bridgeBadAppend`、`bridgeAppendTooLarge`、`appPassword*` 共 7 个顶层 key（注意：必须放顶层，`perms` 子对象里取不到） |
 | `mail-worker/test/bridge-append.spec.js`、`test/app-password.spec.js` | 新增 | 18 条用例，见 §2 |
+| `mail-worker/src/entity/folder.js`、`src/service/folder-service.js`、`src/api/folder-api.js` | 新增 | 自定义文件夹：CRUD + 邮件归档 |
+| `mail-worker/src/entity/email.js`、`src/init/init.js` | 改 | `email.folder_id`（0=未归档）+ `folder` 表，迁移 `v3_9DB` |
+| `mail-worker/src/service/email-service.js`、`src/api/email-api.js` | 改 | `folderId` 过滤与 `PUT /email/move` |
+| `mail-worker/src/service/bridge-service.js` | 改 | IMAP 目录新增 `2:<folderId>` |
+| `mail-worker/test/folder.spec.js` | 新增 | 11 条用例（CRUD / 移动 / 越权 / IMAP 目录） |
+| `mail-vue/src/{request,store}/folder.js`、`layout/aside`、`layout/header`、`views/email`、`components/email-scroll` | 新增/改 | 侧栏文件夹区、面包屑、列表过滤、右键「移动到文件夹」 |
 | `mail-vue/src/style/aa-liquid-glass.css` | 新增 | AA Liquid Glass 主题层（令牌 + Element Plus 变量映射 + 玻璃外壳），见 [UI.md](./UI.md) |
 | `mail-vue/src/main.js` | 改 | 引入主题层，位置必须在 Element Plus 暗色变量之后 |
 | `doc/ui/*.png` | 新增 | 界面验收截图（登录 / 收件箱 / 详情 / 设置 / 撰写器，暗色） |
