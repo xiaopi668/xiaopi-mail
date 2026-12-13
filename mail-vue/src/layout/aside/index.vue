@@ -19,7 +19,7 @@
             v-for="account in accounts"
             :key="account.accountId"
             :index="'mailbox-' + account.accountId"
-            :class="accountStore.currentAccountId === account.accountId ? 'choose-item' : ''"
+            :class="isMailView && accountStore.currentAccountId === account.accountId ? 'choose-item' : ''"
             @click="switchAccount(account)"
         >
           <Icon icon="fluent:mail-16-regular" width="20" height="20"/>
@@ -109,7 +109,9 @@ async function loadAccounts() {
 function switchAccount(account) {
   accountStore.currentAccountId = account.accountId
   accountStore.currentAccount = account
-  if (route.query.folderId) {
+  // 点邮箱就是"打开这个邮箱"：不在邮件页（管理页 / 设置页 / 详情页）时一律回收件箱，
+  // 顺带清掉可能残留的 folderId —— 之前只在带 folderId 时才跳，于是从设置页点邮箱没反应
+  if (route.name !== 'email' || route.query.folderId) {
     router.push({name: 'email'})
   }
 }
@@ -121,6 +123,10 @@ const uiStore = useUiStore();
 const route = useRoute();
 const logoUrl = `${import.meta.env.BASE_URL}mail.png`
 const titleUsesDisplayFont = computed(() => !/\p{Script=Han}/u.test(settingStore.settings.title || ''))
+
+// 侧栏的邮箱高亮只在"看邮件"的页面出现：管理页与设置页不该同时点亮一个邮箱
+const MAIL_VIEWS = ['email', 'send', 'draft', 'star', 'content']
+const isMailView = computed(() => MAIL_VIEWS.includes(route.meta.name))
 
 function openCompose() {
   uiStore.writerRef.open()
