@@ -2,7 +2,6 @@
   <div class="nav-box">
     <div class="head-opt">
       <Icon class="icon" icon="ion:add-outline" width="22" height="22" :title="$t('newFolder')" @click="openDialog()"/>
-      <Icon class="icon" icon="ion:reload" width="18" height="18" :title="$t('refresh')" @click="reload"/>
     </div>
     <el-scrollbar class="scrollbar">
       <div class="nav-group">

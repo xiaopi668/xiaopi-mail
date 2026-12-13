@@ -1,5 +1,5 @@
 <template>
-  <div class="main-box">
+  <div class="main-box" :class="{ 'no-nav': !showMailNav }">
     <mail-nav class="nav-col" />
     <el-drawer v-model="uiStore.mailboxPanelShow" direction="ltr" size="340px" :with-header="false" append-to-body>
       <account v-if="uiStore.mailboxPanelShow" />
@@ -23,6 +23,12 @@ import { hasPerm } from "@/perm/perm.js"
 const settingStore = useSettingStore()
 const uiStore = useUiStore();
 const route = useRoute()
+
+// 中列是「邮件导航 + 当前邮箱的文件夹」，只在邮件相关页面出现；
+// 管理后台（全部邮件 / 用户 / 权限 / 分析 / 邀请码 / 系统设置）与个人设置整列让出去，
+// 否则那些页面左侧会挂着一条点不动的收件箱列表。
+const MAIL_VIEWS = ['email', 'send', 'draft', 'star', 'content']
+const showMailNav = computed(() => MAIL_VIEWS.includes(route.meta.name))
 
 let elNotification = null
 
@@ -134,6 +140,15 @@ function showNotice(data) {
 
   @media (max-width: 767px) {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 非邮件页：整列隐藏（保留 DOM，切回来时文件夹不用重新拉） */
+.main-box.no-nav {
+  grid-template-columns: 1fr;
+
+  .nav-col {
+    display: none;
   }
 }
 

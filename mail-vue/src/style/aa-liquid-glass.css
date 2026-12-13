@@ -174,6 +174,20 @@ html.dark .el-overlay {
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* Element Plus 的深色 tooltip 是「背景 = --el-text-color-primary，文字 = --el-bg-color」，
+   而这两个变量在暗色下被我们映射成了浅字 / 深底，于是变成深底深字。
+   这里把文字色显式压回 --aa-text，气泡本身抬到 --aa-elevated，和画布拉开一点层次。 */
+html.dark .el-popper.is-dark {
+  color: var(--aa-text) !important;
+  background: color-mix(in oklab, var(--aa-elevated) 94%, transparent) !important;
+  border-color: var(--aa-hairline) !important;
+
+  .el-popper__arrow::before {
+    background: var(--aa-elevated) !important;
+    border-color: var(--aa-hairline) !important;
+  }
+}
+
 html.dark .el-dialog,
 html.dark .el-drawer,
 html.dark .el-message-box {
@@ -276,6 +290,13 @@ html.dark ::-webkit-scrollbar-track {
 html.dark :focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.55);
   outline-offset: 2px;
+}
+
+/* 输入框不吃任何全局焦点环（两种主题都成立）：Element Plus 是「圆角外壳 + 里面的方形 <input>」，
+   outline 画在内层方盒子上，会在圆角壳里再套一个直角框，看起来像多出来一层边框。
+   焦点状态由 .el-input__wrapper.is-focus 的 box-shadow 表达，见「控件细节」一节。 */
+:is(input, textarea, select, .el-input__inner, .el-textarea__inner, .el-select__input):focus-visible {
+  outline: none !important;
 }
 
 /* ------------------------------------------------------------- 登录页 */
