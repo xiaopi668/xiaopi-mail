@@ -26,7 +26,13 @@
 git remote add upstream https://github.com/maillab/cloud-mail.git
 ```
 
-每次同步：
+每次同步（脚本化：`scripts/sync-upstream.sh`，它会先跑测试、ff 合并、再跑测试与前端构建）：
+
+```bash
+scripts/sync-upstream.sh            # 默认 upstream 远端
+```
+
+手工流程：
 
 ```bash
 git fetch upstream --tags
@@ -62,6 +68,12 @@ git update-index --skip-worktree mail-worker/wrangler.toml
 ```
 
 注意：`git stash` 对 skip-worktree 文件不生效，别指望 stash 能保住配置。
+
+### 1.2 同步记录
+
+| 日期 | 上游 HEAD | 结果 |
+|---|---|---|
+| 2026-12-13 | `20662c5`（2026-12-10 `chore(deps): update project dependencies`） | 上游自我们分叉后**没有新提交**，`git merge --ff-only upstream/main` 返回"已经是最新的"；我们领先 16 个提交、落后 0 |
 
 **绝对不进库的清单**（只放 Secrets / dashboard Vars）：Cloudflare API Token、`jwt_secret`、Resend token、S3 凭据、TG bot token、OAuth client secret、Admin 初始密码、任何私钥。
 资源 ID（D1 `database_id`、KV `id`）不是凭据——单有它调不动 API——但 public 仓库里的会被扫描器收集，所以同样只留本地。
