@@ -3,11 +3,12 @@ import orm from '../entity/orm';
 import folder from '../entity/folder';
 import email from '../entity/email';
 import { and, asc, count, eq, gt } from 'drizzle-orm';
+import accountService from './account-service';
 import { isDel } from '../const/entity-const';
 import { t } from '../i18n/i18n';
 
-// 自定义文件夹：所有读写都用 user_id 收窄，任何路径都不允许碰到别人的文件夹。
-// 不存在与不属于自己返回同一个错误，避免用 id 探测他人数据。
+// 自定义文件夹：挂在单个邮箱（account）下。所有读写都用 user_id 收窄，
+// 任何路径都不允许碰到别人的文件旁；不存在与不属于自己返回同一个错误，避免用 id 探测他人数据。
 const MAX_FOLDER = 20;
 const NAME_MAX_LEN = 40;
 
@@ -28,7 +29,7 @@ const folderService = {
 			return null;
 		}
 		const row = await orm(c)
-			.select({ folderId: folder.folderId, name: folder.name })
+			.select({ folderId: folder.folderId, name: folder.name, accountId: folder.accountId })
 			.from(folder)
 			.where(and(
 				eq(folder.folderId, id),
@@ -45,21 +46,38 @@ const folderService = {
 		return row;
 	},
 
-	async countByUser(c, userId) {
+	async countByAccount(c, userId, accountId) {
 		const row = await orm(c)
 			.select({ total: count() })
 			.from(folder)
-			.where(eq(folder.userId, userId))
+			.where(and(
+				eq(folder.userId, userId),
+				eq(folder.accountId, accountId)))
 			.get();
 		return Number(row?.total ?? 0);
 	},
 
+	// 邮箱必须属于当前用户且未注销，否则不允许在其下建文件夹
+	async assertAccount(c, accountId, userId) {
+		const id = Number(accountId);
+		if (!Number.isInteger(id) || id <= 0) {
+			throw new BizError(t('folderAccountInvalid'), 400);
+		}
+		const row = await accountService.selectById(c, id);
+		if (!row || Number(row.userId) !== Number(userId) || row.isDel === isDel.DELETE) {
+			throw new BizError(t('folderAccountInvalid'), 400);
+		}
+		return row;
+	},
+
 	// 同用户重名（忽略大小写与首尾空白）；excludeFolderId 用于改名时排除自己
-	async existsName(c, userId, name, excludeFolderId = 0) {
+	async existsName(c, userId, accountId, name, excludeFolderId = 0) {
 		const rows = await orm(c)
-			.select({ folderId: folder.folderId, name: folder.name })
+			.select({ folderId: folder.folderId, name: folder.name, accountId: folder.accountId })
 			.from(folder)
-			.where(eq(folder.userId, userId))
+			.where(and(
+				eq(folder.userId, userId),
+				eq(folder.accountId, accountId)))
 			.all();
 		const target = name.toLowerCase();
 		return rows.some(row => Number(row.folderId) !== Number(excludeFolderId)
@@ -67,15 +85,22 @@ const folderService = {
 	},
 
 	// 列表：按 sort, folder_id 升序；total 只数 is_del = 0 的邮件
-	async list(c, userId) {
+	async list(c, userId, accountId) {
+		const scopedAccountId = Number(accountId);
+		const conditions = [eq(folder.userId, userId)];
+		if (Number.isInteger(scopedAccountId) && scopedAccountId > 0) {
+			conditions.push(eq(folder.accountId, scopedAccountId));
+		}
+
 		const rows = await orm(c)
 			.select({
 				folderId: folder.folderId,
 				name: folder.name,
+				accountId: folder.accountId,
 				sort: folder.sort
 			})
 			.from(folder)
-			.where(eq(folder.userId, userId))
+			.where(and(...conditions))
 			.orderBy(asc(folder.sort), asc(folder.folderId))
 			.all();
 
@@ -94,6 +119,7 @@ const folderService = {
 		return rows.map(row => ({
 			folderId: row.folderId,
 			name: row.name,
+			accountId: Number(row.accountId),
 			sort: row.sort,
 			total: totalMap.get(Number(row.folderId)) ?? 0
 		}));
@@ -101,29 +127,31 @@ const folderService = {
 
 	async add(c, params, userId) {
 		const name = this.normalizeName(params?.name);
+		const accountRow = await this.assertAccount(c, params?.accountId, userId);
+		const accountId = Number(accountRow.accountId);
 
-		if (await this.existsName(c, userId, name)) {
+		if (await this.existsName(c, userId, accountId, name)) {
 			throw new BizError(t('folderNameExists'), 400);
 		}
 
-		if (await this.countByUser(c, userId) >= MAX_FOLDER) {
+		if (await this.countByAccount(c, userId, accountId) >= MAX_FOLDER) {
 			throw new BizError(t('folderLimit'), 400);
 		}
 
 		const row = await orm(c)
 			.insert(folder)
-			.values({ userId, name })
+			.values({ userId, accountId, name })
 			.returning({ folderId: folder.folderId })
 			.get();
 
-		return { folderId: row.folderId, name };
+		return { folderId: row.folderId, name, accountId };
 	},
 
 	async rename(c, params, userId) {
 		const row = await this.assertOwned(c, params?.folderId, userId);
 		const name = this.normalizeName(params?.name);
 
-		if (await this.existsName(c, userId, name, row.folderId)) {
+		if (await this.existsName(c, userId, row.accountId, name, row.folderId)) {
 			throw new BizError(t('folderNameExists'), 400);
 		}
 

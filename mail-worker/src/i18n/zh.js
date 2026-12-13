@@ -82,6 +82,8 @@ const zh = {
 	'appPasswordWrong': '应用密码错误',
 	'appPasswordLimit': '应用密码数量已达上限',
 	'folderNameEmpty': '文件夹名称不能为空',
+	'folderAccountInvalid': '邮箱不属于当前用户',
+	'folderAccountMismatch': '邮件与文件夹不在同一个邮箱里',
 	'folderNameExists': '文件夹名称已存在',
 	'folderLimit': '文件夹数量已达上限',
 	'folderNotExist': '文件夹不存在',

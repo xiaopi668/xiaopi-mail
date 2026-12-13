@@ -115,10 +115,18 @@ const bridgeService = {
 			});
 		}
 
-		// 用户自定义文件夹：id 固定 "2:<folderId>"，与 email/folder 的 folderId 一致
+		// 用户自定义文件夹：id 固定 "2:<folderId>"，与 email/folder 的 folderId 一致。
+		// 文件夹挂在单个邮箱下，所以 IMAP 里用 "<地址>/<文件夹名>" 作显示名，
+		// 否则两个邮箱下都有"账单"时客户端无从区分。
 		const folders = await orm(c)
-			.select()
+			.select({
+				folderId: folder.folderId,
+				name: folder.name,
+				accountId: folder.accountId,
+				address: account.email
+			})
 			.from(folder)
+			.leftJoin(account, eq(account.accountId, folder.accountId))
 			.where(eq(folder.userId, userId))
 			.orderBy(asc(folder.sort), asc(folder.folderId))
 			.all();
@@ -126,9 +134,10 @@ const bridgeService = {
 		for (const row of folders) {
 			list.push({
 				id: `${FOLDER_MAILBOX_TYPE}:${row.folderId}`,
-				name: row.name,
+				name: row.address ? `${row.address}/${row.name}` : row.name,
 				type: FOLDER_MAILBOX_TYPE,
-				folderId: row.folderId
+				folderId: row.folderId,
+				accountId: row.accountId
 			});
 		}
 

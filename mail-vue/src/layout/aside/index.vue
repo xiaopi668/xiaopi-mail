@@ -109,9 +109,10 @@
 
 <script setup>
 import router from "@/router/index.js";
-import {computed, onMounted, ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import { useRoute } from "vue-router";
 import {useFolderStore} from "@/store/folder.js";
+import {useAccountStore} from "@/store/account.js";
 import i18n from "@/i18n/index.js";
 import {Icon} from "@iconify/vue";
 import {useSettingStore} from "@/store/setting.js";
@@ -119,12 +120,18 @@ import {useUiStore} from "@/store/ui.js";
 
 const settingStore = useSettingStore();
 const folderStore = useFolderStore();
+const accountStore = useAccountStore();
 const folderDialog = ref(false);
 const folderForm = ref({folderId: 0, name: ''});
 const activeFolderId = computed(() => Number(route.query.folderId) || 0);
 
 onMounted(() => {
-  folderStore.load().catch(() => {})
+  folderStore.load(accountStore.currentAccountId).catch(() => {})
+})
+
+// 切换邮箱时文件夹列表整体换掉：文件夹属于邮箱，不跟着用户走
+watch(() => accountStore.currentAccountId, (id) => {
+  folderStore.load(id, true).catch(() => {})
 })
 
 function openFolder(folder) {
@@ -148,7 +155,7 @@ async function submitFolder() {
     if (folderForm.value.folderId) {
       await folderStore.rename(folderForm.value.folderId, name)
     } else {
-      await folderStore.add(name)
+      await folderStore.add(name, accountStore.currentAccountId)
     }
     folderDialog.value = false
   } catch (e) {

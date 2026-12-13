@@ -486,16 +486,30 @@ const emailService = {
 			throw new BizError(t('folderNotExist'), 400);
 		}
 
-		if (folderId > 0) {
-			await folderService.assertOwned(c, folderId, userId);
-		}
-
 		const emailIdList = Array.isArray(params?.emailIds)
 			? params.emailIds.map(Number).filter(id => Number.isInteger(id) && id > 0)
 			: [];
 
 		if (emailIdList.length === 0) {
 			return { moved: 0 };
+		}
+
+		if (folderId > 0) {
+			// 文件夹挂在单个邮箱下：只允许把同一邮箱的邮件归档进去，
+			// 否则「A 邮箱的收件箱」会混进「B 邮箱的文件夹」。
+			const folderRow = await folderService.assertOwned(c, folderId, userId);
+			const targets = await orm(c)
+				.select({ accountId: email.accountId })
+				.from(email)
+				.where(and(
+					eq(email.userId, userId),
+					inArray(email.emailId, emailIdList)))
+				.all();
+
+			const mismatched = targets.some(row => Number(row.accountId) !== Number(folderRow.accountId));
+			if (mismatched) {
+				throw new BizError(t('folderAccountMismatch'), 400);
+			}
 		}
 
 		const res = await orm(c).update(email).set({ folderId }).where(

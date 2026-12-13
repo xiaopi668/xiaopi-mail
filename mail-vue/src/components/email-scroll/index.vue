@@ -220,7 +220,7 @@
               </div>
             </template>
           </el-dropdown-item>
-          <el-dropdown-item v-if="['email'].includes(props.type) && folderStore.list.length" @click="openMoveDialog">
+          <el-dropdown-item v-if="['email'].includes(props.type)" @click="openMoveDialog">
             <template #default>
               <div class="right-dropdown-item">
                 <Icon icon="fluent:folder-16-regular" width="20" height="20" />
@@ -241,7 +241,7 @@
     </el-dropdown>
     <el-dialog v-model="moveDialog" append-to-body width="360px" :title="t('moveToFolder')">
       <el-radio-group v-model="moveTarget" class="move-group">
-        <el-radio v-for="folder in folderStore.list" :key="folder.folderId" :value="folder.folderId" border>
+        <el-radio v-for="folder in moveFolders" :key="folder.folderId" :value="folder.folderId" border>
           {{ folder.name }}
         </el-radio>
         <el-radio v-if="currentFolderId" :value="0" border>{{ t('removeFromFolder') }}</el-radio>
@@ -263,6 +263,7 @@ import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
 import {useFolderStore} from "@/store/folder.js";
 import {emailMove} from "@/request/email.js";
+import {folderList} from "@/request/folder.js";
 import {useRoute} from "vue-router";
 import {sleep} from "@/utils/time-utils.js"
 import {fromNow} from "@/utils/day.js";
@@ -332,10 +333,13 @@ const folderStore = useFolderStore()
 const route = useRoute()
 const moveDialog = ref(false)
 const moveTarget = ref(null)
+const moveFolders = ref([])
 // 只允许把"收件箱里/文件夹里"的邮件移动，发件箱与全部邮件视图不提供
 const currentFolderId = computed(() => Number(route.query.folderId) || 0)
 
-function openMoveDialog() {
+async function openMoveDialog() {
+  // 文件夹属于邮件所在的邮箱，不是当前选中的邮箱
+  moveFolders.value = await folderList(rightClickEmail.value.accountId)
   moveTarget.value = currentFolderId.value || null
   moveDialog.value = true
 }

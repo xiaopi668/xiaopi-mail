@@ -82,6 +82,8 @@ const en = {
 	"appPasswordWrong": "Wrong app password",
 	"appPasswordLimit": "App password limit reached",
 	"folderNameEmpty": "Folder name cannot be empty",
+	"folderAccountInvalid": "Mailbox does not belong to you",
+	"folderAccountMismatch": "Emails and folder are in different mailboxes",
 	"folderNameExists": "Folder name already exists",
 	"folderLimit": "Folder limit reached",
 	"folderNotExist": "Folder does not exist",

@@ -74,8 +74,8 @@ MAILS = [
 ]
 
 FOLDERS = [
-    {"folderId": 1, "name": "账单", "sort": 0, "total": 2},
-    {"folderId": 2, "name": "项目 A", "sort": 0, "total": 1},
+    {"folderId": 1, "name": "账单", "accountId": 1, "sort": 0, "total": 2},
+    {"folderId": 2, "name": "项目 A", "accountId": 1, "sort": 0, "total": 1},
 ]
 
 SETTINGS = {"register": 1, "title": "Cloud Mail", "manyEmail": 1, "addEmail": 1,
@@ -191,7 +191,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/account/list"):
             return self._send(ok([ACCOUNT]))
         if path.startswith("/api/folder/list"):
-            return self._send(ok(FOLDERS))
+            query = parse_qs(urlparse(self.path).query)
+            account_id = int((query.get("accountId") or ["1"])[0] or 0)
+            return self._send(ok([f for f in FOLDERS if f["accountId"] == account_id]))
         if path.startswith("/api/email/list"):
             query = parse_qs(urlparse(self.path).query)
             folder_id = int((query.get("folderId") or ["0"])[0] or 0)

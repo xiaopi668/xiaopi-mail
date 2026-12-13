@@ -5,7 +5,7 @@ import folderService from '../service/folder-service';
 
 // 自定义文件夹：需要登录态（security.js 全局中间件），只能操作自己的文件夹。
 app.get('/folder/list', async (c) => {
-	const data = await folderService.list(c, userContext.getUserId(c));
+	const data = await folderService.list(c, userContext.getUserId(c), c.req.query('accountId'));
 	return c.json(result.ok(data));
 });
 

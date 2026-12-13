@@ -87,6 +87,13 @@ async function seedEmail({
 	return res.meta.last_row_id;
 }
 
+async function insertAccount(accountId, email, userId = 1) {
+	await env.db
+		.prepare('INSERT INTO account (account_id, email, name, user_id, is_del) VALUES (?, ?, ?, ?, 0)')
+		.bind(accountId, email, email.split('@')[0], userId)
+		.run();
+}
+
 async function insertForeignFolder(name = 'foreign') {
 	const res = await env.db
 		.prepare(`INSERT INTO folder (user_id, name) VALUES (99, ?)`)
@@ -111,6 +118,59 @@ describe('自定义文件夹 /api/folder/*', () => {
 		token = await login();
 	});
 
+	it('文件夹挂在邮箱下：同名文件夹可在两个邮箱各建一个', async () => {
+		await insertAccount(2, 'second@example.com');
+
+		const first = await post('/api/folder/add', token, { accountId: 1, name: '账单' });
+		expect(first.code).toBe(200);
+
+		// 同一邮箱重名 → 拒绝
+		const dup = await post('/api/folder/add', token, { accountId: 1, name: '账单' }, ZH_JSON_HEADERS);
+		expect(dup.code).toBe(400);
+
+		// 换一个邮箱，同名允许
+		const second = await post('/api/folder/add', token, { accountId: 2, name: '账单' });
+		expect(second.code).toBe(200);
+		expect(second.data.accountId).toBe(2);
+
+		const list1 = await get('/api/folder/list?accountId=1', token);
+		expect(list1.data).toHaveLength(1);
+		expect(list1.data[0].accountId).toBe(1);
+
+		const list2 = await get('/api/folder/list?accountId=2', token);
+		expect(list2.data).toHaveLength(1);
+		expect(list2.data[0].accountId).toBe(2);
+		expect(list2.data[0].name).toBe('账单');
+	});
+
+	it('跨邮箱移动：拒绝（folderAccountMismatch），邮件不动', async () => {
+		await insertAccount(2, 'second@example.com');
+		const folderOfSecond = await post('/api/folder/add', token, { accountId: 2, name: '项目' });
+		const mailOfFirst = await seedEmail({ accountId: 1, subject: 'a1' });
+
+		const res = await put('/api/email/move', token, {
+			emailIds: [mailOfFirst],
+			folderId: folderOfSecond.data.folderId
+		}, ZH_JSON_HEADERS);
+
+		expect(res.code).toBe(400);
+		expect(res.message).toContain('同一个邮箱');
+
+		const row = await env.db
+			.prepare('SELECT folder_id FROM email WHERE email_id = ?')
+			.bind(mailOfFirst)
+			.first();
+		expect(row.folder_id).toBe(0);
+	});
+
+	it('建文件夹时校验邮箱归属：他人邮箱 → folderAccountInvalid', async () => {
+		await insertAccount(3, 'other@example.com', 99);
+
+		const res = await post('/api/folder/add', token, { accountId: 3, name: 'x' }, ZH_JSON_HEADERS);
+		expect(res.code).toBe(400);
+		expect(res.message).toContain('邮箱不属于');
+	});
+
 	it('未登录访问 /api/folder/list：HTTP 200 + code=401', async () => {
 		const res = await api('/api/folder/list');
 		const body = await res.json();
@@ -120,7 +180,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 	});
 
 	it('增 → 列表（total=0）→ 改名 → 删除后列表为空', async () => {
-		const added = await post('/api/folder/add', token, { name: '  工作  ' });
+		const added = await post('/api/folder/add', token, { accountId: 1, name: '  工作  ' });
 		expect(added.code).toBe(200);
 		expect(added.data.name).toBe('工作');
 		expect(typeof added.data.folderId).toBe('number');
@@ -128,7 +188,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 
 		let list = await get('/api/folder/list', token);
 		expect(list.code).toBe(200);
-		expect(list.data).toEqual([{ folderId, name: '工作', sort: 0, total: 0 }]);
+		expect(list.data).toEqual([{ folderId, name: '工作', accountId: 1, sort: 0, total: 0 }]);
 
 		const renamed = await put('/api/folder/rename', token, { folderId, name: 'Work' });
 		expect(renamed.code).toBe(200);
@@ -146,25 +206,25 @@ describe('自定义文件夹 /api/folder/*', () => {
 	});
 
 	it('名称长度超过 40 字：截断而不是报错', async () => {
-		const added = await post('/api/folder/add', token, { name: 'x'.repeat(50) });
+		const added = await post('/api/folder/add', token, { accountId: 1, name: 'x'.repeat(50) });
 		expect(added.code).toBe(200);
 		expect(added.data.name).toHaveLength(40);
 	});
 
 	it('空名 / 重名：folderNameEmpty 与 folderNameExists', async () => {
-		const empty = await post('/api/folder/add', token, { name: '   ' }, ZH_JSON_HEADERS);
+		const empty = await post('/api/folder/add', token, { accountId: 1, name: '   ' }, ZH_JSON_HEADERS);
 		expect(empty.code).toBe(400);
 		expect(empty.message).toBe(FOLDER_NAME_EMPTY_ZH);
 
-		const first = await post('/api/folder/add', token, { name: 'Work' });
+		const first = await post('/api/folder/add', token, { accountId: 1, name: 'Work' });
 		expect(first.code).toBe(200);
 
-		const dup = await post('/api/folder/add', token, { name: 'Work' }, ZH_JSON_HEADERS);
+		const dup = await post('/api/folder/add', token, { accountId: 1, name: 'Work' }, ZH_JSON_HEADERS);
 		expect(dup.code).toBe(400);
 		expect(dup.message).toBe(FOLDER_NAME_EXISTS_ZH);
 
 		// 改名撞名同样拦
-		const second = await post('/api/folder/add', token, { name: 'Life' });
+		const second = await post('/api/folder/add', token, { accountId: 1, name: 'Life' });
 		expect(second.code).toBe(200);
 		const renameDup = await put(
 			'/api/folder/rename',
@@ -186,11 +246,11 @@ describe('自定义文件夹 /api/folder/*', () => {
 
 	it('每人上限 20 个：第 21 个 folderLimit', async () => {
 		for (let i = 0; i < 20; i++) {
-			const created = await post('/api/folder/add', token, { name: `f-${i}` });
+			const created = await post('/api/folder/add', token, { accountId: 1, name: `f-${i}` });
 			expect(created.code).toBe(200);
 		}
 
-		const over = await post('/api/folder/add', token, { name: 'f-over' }, ZH_JSON_HEADERS);
+		const over = await post('/api/folder/add', token, { accountId: 1, name: 'f-over' }, ZH_JSON_HEADERS);
 		expect(over.code).toBe(400);
 		expect(over.message).toBe(FOLDER_LIMIT_ZH);
 
@@ -203,7 +263,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 		const first = await seedEmail({ subject: 'first' });
 		const second = await seedEmail({ subject: 'second' });
 
-		const created = await post('/api/folder/add', token, { name: 'Work' });
+		const created = await post('/api/folder/add', token, { accountId: 1, name: 'Work' });
 		const folderId = created.data.folderId;
 
 		const moved = await put('/api/email/move', token, { emailIds: [first, second, 999999], folderId });
@@ -244,7 +304,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 		const first = await seedEmail({ subject: 'first' });
 		const second = await seedEmail({ subject: 'second' });
 
-		const created = await post('/api/folder/add', token, { name: 'Work' });
+		const created = await post('/api/folder/add', token, { accountId: 1, name: 'Work' });
 		const folderId = created.data.folderId;
 		await put('/api/email/move', token, { emailIds: [first, second], folderId });
 
@@ -308,7 +368,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 	});
 
 	it('计数只认本人未删除的邮件，他人的邮件不会被移动', async () => {
-		const created = await post('/api/folder/add', token, { name: 'Work' });
+		const created = await post('/api/folder/add', token, { accountId: 1, name: 'Work' });
 		const folderId = created.data.folderId;
 
 		const mine = await seedEmail({ subject: 'mine' });
@@ -339,7 +399,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 	});
 
 	it('IMAP 桥：mailboxes 出现 2:<folderId>，messages/uidState 支持该作用域', async () => {
-		const folderCreated = await post('/api/folder/add', token, { name: 'Archive' });
+		const folderCreated = await post('/api/folder/add', token, { accountId: 1, name: 'Archive' });
 		const folderId = folderCreated.data.folderId;
 
 		const receive = await seedEmail({ subject: 'archive-in' });
@@ -351,7 +411,8 @@ describe('自定义文件夹 /api/folder/*', () => {
 		const mailboxes = await get('/api/bridge/mailboxes', token);
 		expect(mailboxes.code).toBe(200);
 		const box = mailboxes.data.find(item => item.id === `2:${folderId}`);
-		expect(box).toMatchObject({ id: `2:${folderId}`, name: 'Archive', type: 2, folderId });
+		// 文件夹挂在邮箱下，IMAP 显示名是「地址/文件夹名」，避免多邮箱同名冲突
+		expect(box).toMatchObject({ id: `2:${folderId}`, name: expect.stringMatching(/Archive$/), type: 2, folderId });
 		// 原有目录不受影响
 		expect(mailboxes.data.map(item => item.id)).toEqual(expect.arrayContaining(['0:all', '1:all']));
 
@@ -381,7 +442,7 @@ describe('自定义文件夹 /api/folder/*', () => {
 	});
 
 	it('bridge/messages?mailbox=2:x 的 sinceUid 增量语义保持', async () => {
-		const created = await post('/api/folder/add', token, { name: 'Archive' });
+		const created = await post('/api/folder/add', token, { accountId: 1, name: 'Archive' });
 		const folderId = created.data.folderId;
 		const first = await seedEmail({ subject: 'one' });
 		const second = await seedEmail({ subject: 'two' });

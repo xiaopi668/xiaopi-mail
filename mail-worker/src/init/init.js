@@ -4,7 +4,7 @@ import userService from '../service/user-service';
 // 它和 constant.SETTING_VERSION 是两件事：后者管"设置缓存过期"，
 // 这个管"库结构是否需要迁移"。此前两者混用，加了迁移却没动设置版本时，
 // KV 缓存仍然命中 → dbInit.init 从不执行 → 线上查询直接报 no such table。
-const DB_VERSION = 390;
+const DB_VERSION = 400;
 
 const dbInit = {
 	async init(c) {
@@ -25,10 +25,38 @@ const dbInit = {
 		await this.v3_7DB(c);
 		await this.v3_8DB(c);
 		await this.v3_9DB(c);
+		await this.v4_0DB(c);
 		await userService.initAdmin(c);
 	},
 
 	// 自定义文件夹：folder 表 + email.folder_id（0 = 未归档，存量行语义不变）
+	// 文件夹从"账号级"改成"邮箱级"：补 account_id 并回填到该用户最早的一个邮箱
+	async v4_0DB(c) {
+		try {
+			await c.env.db.prepare(`ALTER TABLE folder ADD COLUMN account_id INTEGER NOT NULL DEFAULT 0`).run();
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+
+		try {
+			// 存量文件夹没有邮箱归属，回填到该用户最早创建的邮箱；实在没有邮箱就留在 0（等于未绑定）
+			await c.env.db.prepare(`
+				UPDATE folder
+				SET account_id = COALESCE(
+					(SELECT MIN(a.account_id) FROM account a WHERE a.user_id = folder.user_id), 0)
+				WHERE account_id = 0
+			`).run();
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+
+		try {
+			await c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_folder_account ON folder(account_id, sort)`).run();
+		} catch (e) {
+			console.warn(`sql skip:${e.message}`);
+		}
+	},
+
 	async v3_9DB(c) {
 		try {
 			await c.env.db.prepare(`ALTER TABLE email ADD COLUMN folder_id INTEGER NOT NULL DEFAULT 0`).run();
