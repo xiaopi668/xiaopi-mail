@@ -490,11 +490,14 @@ html.dark .theme-preview.preview-dark .preview-sidebar i:first-child {
 /* ------------------------------------------------------------ 撰写器 */
 /* 撰写器整屏遮罩：AA 里任何浮层都配一层 blur 的 scrim（官网 dialog 是 blur 7px）。
    没有这层，玻璃面板下面就是纯黑画布 —— 无可透之物，玻璃自然"看不见"。 */
-html.dark .send::before {
+/* 注意：scrim 必须挂 .write-box，不能挂 .send —— `.send` 是通用类名，
+   详情页「发件人」那一行也叫 .send，挂上去会给邮件头盖一层 blur + 42% 黑，
+   表现就是"发件信息被挡住了"。fixed 铺满视口，z-index:-1 压在面板之下。 */
+html.dark .write-box::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(18px) saturate(120%);
   -webkit-backdrop-filter: blur(18px) saturate(120%);

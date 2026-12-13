@@ -139,7 +139,7 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 - **`loginOpacity` 设置项在暗色下不再影响卡片**：卡片固定为 `#171717` 实心。若需要保留
   该设置，把 `.container` 的 `background` 改回 `v-bind(loginOpacity)` 即可，但暗色下玻璃感会消失。
 
-## 八、两条反复踩到的坑
+## 八、三条反复踩到的坑
 
 ### 8.1 纯黑画布上，玻璃必须配 scrim
 
@@ -162,7 +162,29 @@ html.dark .send::before {
 scrim 先把整屏内容模糊成"可透之物"，面板那层半透明才读得出厚度。
 注意 `.write-box` 要 `position: relative; z-index: 1`，否则被 scrim 盖住。
 
-### 8.2 样式注入顺序
+### 8.2 别拿通用类名当浮层锚点
+
+撰写器的整屏 scrim 最初挂在 `.send::before` 上，结果详情页的**发件信息被一层 blur + 42% 黑盖住**，
+看起来像"被挡住了"。原因很蠢也很典型：`.send` 是通用类名 —— 撰写器外壳叫 `.send`，
+邮件详情里"发件人"那一行也叫 `.send`。`position: absolute; inset: 0` 的伪元素于是在详情页锚到了
+另一个 `.send`，把邮件头糊掉。
+
+判定过程（值得复用）：
+
+| 步骤 | 手段 | 结论 |
+|---|---|---|
+| 1 | `getComputedStyle` 读颜色/透明度/滤镜 | 全部正常（#fafafa、opacity 1、无 filter） |
+| 2 | `elementsFromPoint` 找覆盖层 | 只返回文字节点，没有"盖在上面的元素" |
+| 3 | 扫描所有 rect 覆盖该点、且 `pointer-events: none` 的元素 | 只列出布局容器 |
+| 4 | 给可疑元素注入背景色再截图 | **盒子画得出、文字不画** → 不是盒模型问题 |
+| 5 | 按行号二分主题文件 + 截图比对 | 定位到 `.send::before` 那一段 |
+| 6 | `getComputedStyle(el, '::before')` | `content=""`、`backdrop-filter: blur(18px)`、`background: rgba(0,0,0,.42)` ← 命中 |
+
+修法：scrim 改挂撰写器专属的 `.write-box::before`（`position: fixed; inset: 0; z-index: -1`）。
+教训：**给伪元素找锚点前先确认这个类名只被一处使用**；通用名（`.send` / `.box` / `.container`）
+必须加上足够的上文限定，否则伪元素会跑到别人的元素上去。
+
+### 8.3 样式注入顺序
 
 Element Plus 与各组件的 scoped 样式**晚于**全局样式注入（路由懒加载）。所以全局文件里
 同特异性的规则`不一定`赢，典型症状是"颜色改了但圆角没改"。判断方法用 `--probe` 读
