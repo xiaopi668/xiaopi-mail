@@ -127,7 +127,8 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 | 位置 | 内容 | 说明 |
 |---|---|---|
 | 侧栏 | 撰写按钮 · **邮箱列表**（当前账号高亮，点击切换）· 个人设置 · 管理组 | 切换邮箱会清掉 `?folderId`，避免停在新邮箱不存在的文件夹上 |
-| 中列 260px | **邮件导航**：收件箱 / 已发送 / 草稿箱 / 星标邮件 → **文件夹**（`+` 新建、刷新、计数、hover `•••` 改名删除） | 已发送与草稿箱需要 `email:send` 权限，无权限时整项不渲染（与原侧栏 `v-perm` 行为一致） |
+| 中列 260px | **邮件导航**：收件箱 / 已发送 / 草稿箱 / 星标邮件 → **文件夹**（`+` 新建、计数、hover `•••` 改名删除） | 已发送与草稿箱需要 `email:send` 权限，无权限时整项不渲染（与原侧栏 `v-perm` 行为一致） |
+| ↑ 中列顶栏只留 `+` | 刷新交给右列列表工具栏那一个 | 曾经两边各放一个 `ion:reload`，同一行并排两个刷新图标，指代不同却长得一样 |
 | 右列 | 邮件列表 | 文件夹视图下按 `?folderId` 过滤，面包屑显示文件夹名 |
 | 邮箱管理（全部接收 / 改名 / 置顶 / 删除） | 侧栏「邮箱」标题右侧 `+` 打开的抽屉 | 复用原 `layout/account` 组件，功能未删；开关是 `uiStore.mailboxPanelShow` |
 
@@ -137,12 +138,27 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
    直接拿它当抽屉开关，抽屉一进页面就自动打开、把整个界面压暗。改用独立字段后正常。
 2. `accountShow` 在 `email-scroll`、`header` 里还有别的用途（列表列宽、图标显隐），**不能当新开关复用**。
 
+中列不是每页都要：
+
+| 页面 | 中列 | 理由 |
+|---|---|---|
+| 收件箱 / 已发送 / 草稿箱 / 星标邮件 / 邮件详情 | 显示 | 这五个页面本身就在"当前邮箱"的上下文里 |
+| 个人设置 / 系统设置 / 用户 / 权限 / 分析 / 邀请码 / 全部邮件 | 隐藏 | 管理页与跨邮箱页，文件夹没有归属对象；第一版漏了这个判断，设置页左边会挂着一条点不动的收件箱列表 |
+
+实现是 `layout/main/index.vue` 里的 `MAIL_VIEWS` 白名单 + `.main-box.no-nav{grid-template-columns:1fr}`；
+中列用 `display:none` 而不是 `v-if`，切回来时文件夹不用重新拉一遍。
+
 ## 六、验收过的点
 
 - `pnpm --prefix mail-vue run build` 通过（CSS 走同一套 Vite 产物，无额外依赖）
 - 暗色：登录页、收件箱、侧栏选中态、顶栏分隔、列表 hover、下拉/对话框/通知玻璃
 - 浅色：登录页不被渐变污染、行动色为深色胶囊、其余保持原样
 - 移动端断点（`<768px`）未改：登录卡片仍占满宽度，只去掉圆角与投影
+- 暗色 tooltip：`设置页` 的 `ⓘ` 悬停气泡为 `#fafafa` 字 + `#262626` 底（见 §8.4）
+- 非邮件页中列收起：`/system-settings`、`/settings` 截图无 260px 空列
+- 中列顶栏只剩一个 `+`；刷新只保留列表工具栏那一个
+- 添加邮箱弹窗：`append-to-body` 后 400px 居中，输入框与 `@域名` 完整可见，按钮满宽（暗/浅两套都验过）
+- 输入框聚焦：圆角外壳发光 + 无直角 outline（见 §8.6）
 
 ## 七、这一层没做的事（有意留白）
 
@@ -154,7 +170,7 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 - **`loginOpacity` 设置项在暗色下不再影响卡片**：卡片固定为 `#171717` 实心。若需要保留
   该设置，把 `.container` 的 `background` 改回 `v-bind(loginOpacity)` 即可，但暗色下玻璃感会消失。
 
-## 八、三条反复踩到的坑
+## 八、六条反复踩到的坑
 
 ### 8.1 纯黑画布上，玻璃必须配 scrim
 
@@ -211,10 +227,71 @@ Element Plus 与各组件的 scoped 样式**晚于**全局样式注入（路由�
 | 值没生效（如 `.write-box` 的 8px 圆角） | 加 `!important`，或提高选择器特异性 |
 | 组件内用了 `:deep()` 的规则 | 一律当成"更晚 + 更深"，直接 `!important` |
 
+### 8.4 深色 tooltip 是"背景/文字变量互换"
+
+暗色下所有 `el-tooltip`、`el-popover(effect=dark)` 的气泡都变成深底深字，字几乎看不见。原因不在我们写的样式，
+而是 Element Plus 反过来用变量：
+
+```css
+/* element-plus/theme-chalk/index.css */
+.el-popper.is-dark { color: var(--el-bg-color); }                  /* 文字 = 背景色 */
+.el-popper.is-dark, .el-popper.is-dark > .el-popper__arrow:before {
+  background: var(--el-popper-bg-color-dark);                      /* = --el-text-color-primary */
+}
+```
+
+主题层把 `--el-bg-color` 映射成深色卡片 `#171717`、`--el-text-color-primary` 映射成浅字 `#fafafa`，
+于是 `color: var(--el-bg-color)` 拿到的是"深色"、`background` 拿到的是"浅色"再被我们的玻璃规则盖成深色 —— 两边都深。
+
+修法：显式把文字压回令牌，气泡自身抬到 `--aa-elevated`，否则和画布同色又是"看不见的玻璃"。
+
+```css
+html.dark .el-popper.is-dark {
+  color: var(--aa-text) !important;
+  background: color-mix(in oklab, var(--aa-elevated) 94%, transparent) !important;
+}
+html.dark .el-popper.is-dark .el-popper__arrow::before { background: var(--aa-elevated) !important; }
+```
+
+找同类问题的方法：`grep -o "color:var(--el-bg-color)" node_modules/element-plus/theme-chalk/index.css`
+—— 凡是拿 `--el-bg-color` 当**文字色**、把 `--el-text-color-*` 当**背景色**的规则，在暗色下都会翻转成不可读。
+
+### 8.5 抽屉里的弹窗必须 `append-to-body`
+
+邮箱管理是 340px 宽的 `el-drawer`，`layout/account` 里的「添加邮箱 / 改用户名」两个 `el-dialog` 就渲染在抽屉 DOM 里。
+抽屉 `overflow: hidden`，弹窗被压到 340px 以内 —— 输入框右半边和「添加」按钮直接看不到，
+但**看起来又不像是裁切**（弹窗自身是居中的），很容易误判成"输入框宽度写错了"。
+
+两处连带反应：
+
+1. `append-to-body` 之后弹窗挂到 `body`，Element 默认宽度是 `50vw`，`:deep(.el-dialog){width:400px}` 失效
+   —— 因为 scoped 编译成 `[data-v-x] .el-dialog`，teleport 后祖先没了。改用 `width` prop 传 CSS 值：
+   `width="min(400px, calc(100vw - 40px))"`，顺手把移动端的媒体查询也省了。
+2. 弹窗内部依赖 `.account-box` 上下文的规则（`.account-box .btn{width:100%}`）同样失效，按钮会缩成一小块。
+   修法：在组件的**不带 scoped** 的 `<style>` 块里，用弹窗自己的类名写一遍（`.account-dialog .btn`）。
+
+判定顺序：先 `--probe` 读 `.el-dialog` 与 `.el-input-group` 的 `getBoundingClientRect()`，两者宽度对不上就是被裁了。
+
+### 8.6 全局焦点环会套在输入框上变成直角白框
+
+主题层给键盘焦点加了 `html.dark :focus-visible { outline: 2px solid rgba(255,255,255,.55); outline-offset: 2px }`。
+Element Plus 的输入框是「圆角 `.el-input__wrapper` 外壳 + 里面一个方形 `<input>`」，`:focus-visible` 命中的是**内层方形 input**，
+于是圆角壳里浮出一个 2px 直角白框，每个输入框一聚焦就有，看着像多画了一层边框。
+
+修法：焦点状态交给外壳的 `box-shadow`（`.el-input__wrapper.is-focus`），输入类一律去掉 outline。
+这条要写在主题层、且带 `!important`——它得压过同文件上面的 `html.dark :focus-visible`：
+
+```css
+:is(input, textarea, select, .el-input__inner, .el-textarea__inner, .el-select__input):focus-visible {
+  outline: none !important;
+}
+```
+
 ## 九、继续往下改的入口
 
 | 目标 | 改哪里 |
 |---|---|
 | 某个页面配色不对 | 先看它用的是 `--el-*` 还是项目自有 `--*`，在令牌表里加一条，别在组件里写死颜色 |
 | 某个浮层没玻璃 | 把选择器加进「玻璃层」那一组（iq 之下的 `.el-popper` 列表） |
+| 深色下"文字和背景一个色" | 见 §8.4：Element Plus 里有反用变量，按 `color:var(--el-bg-color)` 去 grep |
 | 想再加一个主题 | 复制 `html.dark` 那组变量，换 class 名即可，组件不需要动 |

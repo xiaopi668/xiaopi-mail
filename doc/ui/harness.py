@@ -9,6 +9,7 @@
 
   --stage  登录后要落的路径（默认 /inbox）
   --click  页面加载后自动点击的 CSS 选择器（用于进详情页 / 开弹窗）
+           多个选择器用 `|` 隔开，按顺序点：--click ".folder-add|.head-opt .add"
   --theme  dark | light
 
 只读 dist 与内存桩数据，不连真实后端，也不改仓库文件。
@@ -92,6 +93,18 @@ SETTINGS = {"register": 1, "title": "Cloud Mail", "manyEmail": 1, "addEmail": 1,
             "addVerifyOpen": False, "loginVerifyOpen": False, "notice": 0, "loginDomain": 0,
             "projectLink": True, "minEmailPrefix": 4}
 
+# /setting/query 是系统设置页整页数据源，字段比 websiteConfig 多
+SETTING_QUERY = dict(SETTINGS, **{
+    "register": 0, "loginDomain": 1, "regKey": 1, "addEmail": 0, "manyEmail": 0,
+    "syncDelete": 1, "receive": 0, "send": 1, "noRecipient": 0, "autoRefresh": 2,
+    "loginOpacity": 0.90, "hasCfEmail": False, "autoCleanDays": 0,
+    "tgBotStatus": 1, "forwardStatus": 1, "webhookStatus": 1,
+    "storageType": 0, "ruleType": 0, "aiCode": "", "js": "",
+    "s3AccessKey": "", "s3SecretKey": "", "secretKey": "", "tgBotToken": "",
+    "addVerifyCount": 3, "regVerifyCount": 3, "loginVerifyCount": 3,
+    "registerVerify": 1, "addEmailVerify": 1, "loginVerify": 1,
+})
+
 
 def ok(data):
     return {"code": 200, "message": "success", "data": data}
@@ -99,11 +112,11 @@ def ok(data):
 
 CLICK_SCRIPT = """<script>
 (function () {
-  var sel = sessionStorage.getItem('shotClick');
+  var steps = (sessionStorage.getItem('shotClick') || '').split('|').filter(Boolean);
   var probe = sessionStorage.getItem('shotProbe');
-  if (!sel && !probe) return;
+  if (!steps.length && !probe) return;
   var start = location.pathname;
-  var clicks = 0;
+  var step = 0, misses = 0;
 
   function runProbe() {
     if (!probe) return;
@@ -118,7 +131,7 @@ CLICK_SCRIPT = """<script>
 
   var how = sessionStorage.getItem('shotEvent') || 'click';
   function clickOnce() {
-    var el = document.querySelector(sel);
+    var el = document.querySelector(steps[step]);
     if (!el) return false;
     if (how === 'contextmenu') {
       el.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, view: window,
@@ -137,13 +150,15 @@ CLICK_SCRIPT = """<script>
       el.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
       el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window}));
     }
-    clicks++;
+    misses = 0;
+    step++;
     return true;
   }
 
-  // 只在路由没变时补点，最多 3 次：面板类交互重复点会开开关关
+  // 步骤按 `|` 分隔依次点击（抽屉 → 抽屉里的按钮 → 弹窗），每步最多等 3 个 tick，
+  // 点不到就跳过，避免某个选择器写错时把后面全堵住
   var timer = setInterval(function () {
-    if (clicks >= 3) {
+    if (step >= steps.length) {
       clearInterval(timer);
       setTimeout(runProbe, 1200);
       return;
@@ -153,8 +168,10 @@ CLICK_SCRIPT = """<script>
       setTimeout(runProbe, 900);
       return;
     }
-    if (sel) clickOnce();
-    else { clearInterval(timer); setTimeout(runProbe, 600); }
+    if (!clickOnce() && ++misses >= 3) {
+      misses = 0;
+      step++;
+    }
   }, 900);
 })();
 </script>"""
@@ -219,6 +236,8 @@ class Handler(SimpleHTTPRequestHandler):
             if self.account_panel:
                 data["manyEmail"] = 0
             return self._send(ok(data))
+        if path.startswith("/api/setting/query"):
+            return self._send(ok(SETTING_QUERY))
         if path.startswith("/api/"):
             return self._send(ok([]))
 
@@ -254,7 +273,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8942)
     ap.add_argument("--stage", default="/inbox")
-    ap.add_argument("--click", default="")
+    ap.add_argument("--click", default="", help="CSS 选择器；多个用 | 分隔，按顺序点击")
     ap.add_argument("--theme", default="dark", choices=["dark", "light"])
     ap.add_argument("--account-panel", action="store_true", help="打开左侧邮箱列表面板")
     ap.add_argument("--probe", default="", help="点击后执行的 JS 表达式，结果写进 #probeout")
