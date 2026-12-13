@@ -89,6 +89,23 @@ git update-index --skip-worktree mail-worker/wrangler.toml
 - 上游有安全修复史（DOMPurify XSS、附件 XSS、权限漏洞、TG Mini App XSS），**不要长期不合并**。
 - 合并后若 `init/init.js` 的迁移段有增删，必须跑 `test/init.spec.js`（幂等性）。
 
+### 1.3 提交署名与协作头像
+
+本仓库所有提交以你自己的身份作 `author`，末行加一条协作尾注：
+
+```
+Co-authored-by: DeepSeek <deepseek@xiaopi.ink>
+```
+
+`deepseek@xiaopi.ink` 已验证在 GitHub 账号 `DeepSeek-xiaopi`（profile 名 `DeepSeek`，头像即 `doc/ui/deepseek-avatar.png` 那张蓝鲸）名下，所以 GitHub 提交页会把它解析成该账号：显示头像、`DeepSeek` 文字、并链到 `/DeepSeek-xiaopi`。
+
+**头像只认邮箱**。GitHub 拿尾注里的 email 去匹配账号的已验证邮箱，匹配不到再查该 email 的 Gravatar，都没有就是默认灰头像——写在 `<>` 前面的 `DeepSeek` 只是兜底显示文本，改它不会有任何视觉变化。所以：
+
+- 尾注邮箱必须是 `deepseek@xiaopi.ink`，写成 `noreply@deepseek.com` 之类不归我们控制的邮箱就永远没头像。
+- 想在名字上显示别的样式（如纯文本不留链接），只能换 Gravatar 路线，且 GitHub 优先认账号。
+
+2026-12-13 之前用的是 `noreply@deepseek.com`，该域名不属于我们、无法验证，因此 5 个提交（`0836de5..1076fc8`）用 `git filter-branch --msg-filter` 重写过：只改消息、不动树（`git log --format=%T` 前后逐条比对全等），映射为 `0cd9be4..b705879`，双远端 `--force-with-lease` 推送。改写前的头保留在本地分支 `backup/pre-coauthor-email`（未推远端），确认无碍后 `git branch -D` 即可。
+
 ---
 
 ## 2. 测试与验证（二开的门槛）
@@ -262,6 +279,7 @@ async v3_7DB(c) {
 | `mail-vue/src/main.js` | 改 | 引入主题层，位置必须在 Element Plus 暗色变量之后 |
 | `doc/ui/*.png` | 新增 | 界面验收截图（登录 / 收件箱 / 详情 / 设置 / 撰写器，暗色） |
 | `doc/ui/harness.py` | 新增 | 截图脚手架：只读 dist + 桩接口 + 自动登录 + 重试式点击 |
+| `doc/ui/deepseek-avatar.png` | 新增 | 协作账号 `DeepSeek-xiaopi` 的头像原图（460×460），也是协作尾注配图的存档 |
 
 > 协议桥（SMTP/IMAP/POP3）的接入方案、relay 侧改动与验收清单见 [BRIDGE.md](./BRIDGE.md)。
 
