@@ -10,50 +10,20 @@
         <span>{{ $t('compose') }}</span>
       </button>
       <el-menu :collapse="false" text-color="#fff" active-text-color="#fff" style="margin-top: 6px">
-        <el-menu-item @click="router.push({name: 'email'})" index="email"
-                      :class="route.meta.name === 'email' ? 'choose-item' : ''">
-          <Icon icon="hugeicons:mailbox-01" width="20" height="20" />
-          <span class="menu-name" style="margin-left: 16px">{{$t('inbox')}}</span>
-        </el-menu-item>
-        <el-menu-item @click="router.push({name: 'send'})" index="send" v-perm="'email:send'"
-                      :class="route.meta.name === 'send' ? 'choose-item' : ''">
-          <Icon icon="cil:send" width="20" height="20" />
-          <span class="menu-name" style="margin-left: 16px">{{$t('sent')}}</span>
-        </el-menu-item>
-        <el-menu-item @click="router.push({name: 'draft'})" index="draft" v-perm="'email:send'"
-                      :class="route.meta.name === 'draft' ? 'choose-item' : ''">
-          <Icon icon="ep:document" width="19" height="19" />
-          <span class="menu-name" style="margin-left: 17px">{{$t('drafts')}}</span>
-        </el-menu-item>
-        <el-menu-item @click="router.push({name: 'star'})" index="star"
-                      :class="route.meta.name === 'star' ? 'choose-item' : ''">
-          <Icon icon="solar:star-line-duotone" width="20" height="20" />
-          <span class="menu-name" style="margin-left: 16px">{{$t('starred')}}</span>
-        </el-menu-item>
         <div class="folder-title">
-          <span>{{ $t('folders') }}</span>
-          <Icon class="folder-add" icon="ion:add-outline" width="16" height="16" @click="openFolderDialog()"/>
+          <span>{{ $t('mailboxes') }}</span>
+          <Icon class="folder-add" icon="ion:add-outline" width="16" height="16" @click="openMailboxPanel"/>
         </div>
-        <div v-if="!folderStore.list.length" class="folder-empty">{{ $t('folderEmpty') }}</div>
+        <div v-if="!accounts.length" class="folder-empty">{{ $t('folderEmpty') }}</div>
         <el-menu-item
-            v-for="folder in folderStore.list"
-            :key="folder.folderId"
-            :index="'folder-' + folder.folderId"
-            :class="activeFolderId === folder.folderId ? 'choose-item' : ''"
-            @click="openFolder(folder)"
+            v-for="account in accounts"
+            :key="account.accountId"
+            :index="'mailbox-' + account.accountId"
+            :class="accountStore.currentAccountId === account.accountId ? 'choose-item' : ''"
+            @click="switchAccount(account)"
         >
-          <Icon icon="fluent:folder-16-regular" width="20" height="20"/>
-          <span class="menu-name" style="margin-left: 16px">{{ folder.name }}</span>
-          <span class="folder-count" v-if="folder.total">{{ folder.total }}</span>
-          <el-dropdown trigger="click" @click.stop>
-            <span class="folder-more" @click.stop>•••</span>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item @click.stop="openFolderDialog(folder)">{{ $t('rename') }}</el-dropdown-item>
-                <el-dropdown-item @click.stop="removeFolder(folder)">{{ $t('deleteFolder') }}</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <Icon icon="fluent:mail-16-regular" width="20" height="20"/>
+          <span class="menu-name" style="margin-left: 16px">{{ account.email }}</span>
         </el-menu-item>
         <el-menu-item @click="router.push({name: 'setting'})" index="setting"
                       :class="route.meta.name === 'setting' ? 'choose-item' : ''">
@@ -95,15 +65,6 @@
         </el-menu-item>
       </el-menu>
     </div>
-    <el-dialog v-model="folderDialog" append-to-body width="380px"
-               :title="folderForm.folderId ? $t('rename') : $t('newFolder')">
-      <el-input v-model="folderForm.name" maxlength="40" :placeholder="$t('folderNamePlaceholder')"
-                @keyup.enter="submitFolder"/>
-      <template #footer>
-        <el-button @click="folderDialog = false">{{ $t('cancel') }}</el-button>
-        <el-button type="primary" @click="submitFolder">{{ $t('save') }}</el-button>
-      </template>
-    </el-dialog>
   </el-scrollbar>
 </template>
 
@@ -111,76 +72,50 @@
 import router from "@/router/index.js";
 import {computed, onMounted, ref, watch} from "vue";
 import { useRoute } from "vue-router";
-import {useFolderStore} from "@/store/folder.js";
 import {useAccountStore} from "@/store/account.js";
-import i18n from "@/i18n/index.js";
+import {accountList} from "@/request/account.js";
 import {Icon} from "@iconify/vue";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 
 const settingStore = useSettingStore();
-const folderStore = useFolderStore();
 const accountStore = useAccountStore();
-const folderDialog = ref(false);
-const folderForm = ref({folderId: 0, name: ''});
+const accounts = ref([]);
 const activeFolderId = computed(() => Number(route.query.folderId) || 0);
 
 onMounted(() => {
-  folderStore.load(accountStore.currentAccountId).catch(() => {})
+  loadAccounts()
 })
 
-// 切换邮箱时文件夹列表整体换掉：文件夹属于邮箱，不跟着用户走
-watch(() => accountStore.currentAccountId, (id) => {
-  folderStore.load(id, true).catch(() => {})
+// 邮箱面板里增删改之后回到这里要能看到最新列表
+watch(() => uiStore.mailboxPanelShow, (show) => {
+  if (!show) {
+    loadAccounts()
+  }
 })
 
-function openFolder(folder) {
-  router.push({name: 'email', query: {folderId: folder.folderId}})
-}
-
-function openFolderDialog(folder) {
-  folderForm.value = {
-    folderId: folder?.folderId || 0,
-    name: folder?.name || ''
-  }
-  folderDialog.value = true
-}
-
-async function submitFolder() {
-  const name = folderForm.value.name.trim().slice(0, 40)
-  if (!name) {
-    return
-  }
+async function loadAccounts() {
   try {
-    if (folderForm.value.folderId) {
-      await folderStore.rename(folderForm.value.folderId, name)
-    } else {
-      await folderStore.add(name, accountStore.currentAccountId)
-    }
-    folderDialog.value = false
-  } catch (e) {
-    // 错误提示由 axios 拦截器统一处理
-  }
-}
-
-async function removeFolder(folder) {
-  try {
-    await ElMessageBox.confirm(i18n.global.t('deleteFolderHint'), i18n.global.t('deleteFolder'), {
-      confirmButtonText: i18n.global.t('save'),
-      cancelButtonText: i18n.global.t('cancel'),
-      type: 'warning'
-    })
-  } catch (e) {
-    return
-  }
-  try {
-    await folderStore.remove(folder.folderId)
-    if (activeFolderId.value === folder.folderId) {
-      router.push({name: 'email'})
+    accounts.value = await accountList(0, 100, null)
+    if (!accountStore.currentAccountId && accounts.value.length) {
+      accountStore.currentAccountId = accounts.value[0].accountId
+      accountStore.currentAccount = accounts.value[0]
     }
   } catch (e) {
-    // 交给拦截器
+    // 错误提示交给拦截器
   }
+}
+
+function switchAccount(account) {
+  accountStore.currentAccountId = account.accountId
+  accountStore.currentAccount = account
+  if (route.query.folderId) {
+    router.push({name: 'email'})
+  }
+}
+
+function openMailboxPanel() {
+  uiStore.mailboxPanelShow = true
 }
 const uiStore = useUiStore();
 const route = useRoute();

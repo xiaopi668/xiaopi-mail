@@ -54,8 +54,8 @@
 | 撰写器 | ![撰写](./ui/compose-dark.png) |
 | 邮箱列表（账户面板） | ![账户](./ui/accounts-dark.png) |
 | 右键菜单 | ![菜单](./ui/menu-dark.png) |
-| 文件夹侧栏 | ![文件夹](./ui/folders-dark.png) |
-| 文件夹视图 | ![文件夹视图](./ui/folder-view-dark.png) |
+| 布局（侧栏邮箱 / 中列文件夹） | ![布局](./ui/layout-dark.png) |
+| 文件夹视图 | ![文件夹](./ui/folders-dark.png) |
 
 ### 截图怎么复现
 
@@ -121,6 +121,21 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 
 > 已知工具限制：用户信息弹层是 `el-dropdown` 的 hover 触发，合成事件（`mouseenter` / `pointerenter`）
 > 打不开它，`--event hover` 对这类组件无效。它和右键菜单共用同一条 `.el-popper` 规则，样式一致性由规则保证。
+
+## 5.3 三列职责：侧栏 / 中列 / 列表
+
+| 位置 | 内容 | 说明 |
+|---|---|---|
+| 侧栏 | 撰写按钮 · **邮箱列表**（当前账号高亮，点击切换）· 个人设置 · 管理组 | 切换邮箱会清掉 `?folderId`，避免停在新邮箱不存在的文件夹上 |
+| 中列 260px | **邮件导航**：收件箱 / 已发送 / 草稿箱 / 星标邮件 → **文件夹**（`+` 新建、刷新、计数、hover `•••` 改名删除） | 已发送与草稿箱需要 `email:send` 权限，无权限时整项不渲染（与原侧栏 `v-perm` 行为一致） |
+| 右列 | 邮件列表 | 文件夹视图下按 `?folderId` 过滤，面包屑显示文件夹名 |
+| 邮箱管理（全部接收 / 改名 / 置顶 / 删除） | 侧栏「邮箱」标题右侧 `+` 打开的抽屉 | 复用原 `layout/account` 组件，功能未删；开关是 `uiStore.mailboxPanelShow` |
+
+踩到的两个坑：
+
+1. `uiStore.accountShow` 是**持久化**的旧状态，还被 `layout/main` 的 resize 逻辑设成"桌面端 true"。
+   直接拿它当抽屉开关，抽屉一进页面就自动打开、把整个界面压暗。改用独立字段后正常。
+2. `accountShow` 在 `email-scroll`、`header` 里还有别的用途（列表列宽、图标显隐），**不能当新开关复用**。
 
 ## 六、验收过的点
 

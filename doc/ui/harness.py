@@ -25,6 +25,13 @@ ACCOUNT = {"accountId": 1, "email": "admin@xiaopi.ink", "name": "admin",
            "status": 0, "allReceive": 1, "sort": 0,
            "latestEmailTime": "2026-12-12 11:20:00", "isDel": 0, "userId": 1}
 
+ACCOUNTS = [ACCOUNT] + [
+    {"accountId": i, "email": addr, "name": addr.split("@")[0], "status": 0,
+     "allReceive": 0, "sort": i, "latestEmailTime": "2026-12-12 10:00:00",
+     "isDel": 0, "userId": 1}
+    for i, addr in ((2, "noreply@xiaopi.ink"), (3, "me@xiaopi.ink"), (4, "test@xiaopi.ink"))
+]
+
 USER = {"userId": 1, "email": "admin@xiaopi.ink", "name": "admin", "type": 1,
         "sendCount": 0, "account": ACCOUNT, "permKeys": ["*"], "status": 0,
         "createTime": "2026-01-01 00:00:00"}
@@ -189,7 +196,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/my/loginUserInfo"):
             return self._send(ok(USER))
         if path.startswith("/api/account/list"):
-            return self._send(ok([ACCOUNT]))
+            return self._send(ok(ACCOUNTS))
         if path.startswith("/api/folder/list"):
             query = parse_qs(urlparse(self.path).query)
             account_id = int((query.get("accountId") or ["1"])[0] or 0)

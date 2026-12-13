@@ -257,6 +257,7 @@ async v3_7DB(c) {
 | `mail-worker/src/service/bridge-service.js` | 改 | IMAP 目录新增 `2:<folderId>` |
 | `mail-worker/test/folder.spec.js` | 新增 | 11 条用例（CRUD / 移动 / 越权 / IMAP 目录） |
 | `mail-vue/src/{request,store}/folder.js`、`layout/aside`、`layout/header`、`views/email`、`components/email-scroll` | 新增/改 | 侧栏文件夹区、面包屑、列表过滤、右键「移动到文件夹」 |
+| `mail-vue/src/layout/mail-nav/index.vue`、`layout/main`、`layout/aside`、`store/ui.js` | 新增/改 | 三列分工：侧栏放邮箱、中列放「收件箱/已发送/草稿箱/星标 + 文件夹」、邮箱管理进抽屉（`mailboxPanelShow`） |
 | `mail-vue/src/style/aa-liquid-glass.css` | 新增 | AA Liquid Glass 主题层（令牌 + Element Plus 变量映射 + 玻璃外壳），见 [UI.md](./UI.md) |
 | `mail-vue/src/main.js` | 改 | 引入主题层，位置必须在 Element Plus 暗色变量之后 |
 | `doc/ui/*.png` | 新增 | 界面验收截图（登录 / 收件箱 / 详情 / 设置 / 撰写器，暗色） |

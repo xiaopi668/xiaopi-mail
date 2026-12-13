@@ -1,7 +1,9 @@
 <template>
-  <div :class="accountShow && hasPerm('account:query') ? 'main-box-show' : 'main-box-hide'">
-    <div :class="accountShow && hasPerm('account:query') ? 'block-show' : 'block-hide'" @click="uiStore.accountShow = false"></div>
-    <account  :class="accountShow && hasPerm('account:query') ? 'show' : 'hide'" />
+  <div class="main-box">
+    <mail-nav class="nav-col" />
+    <el-drawer v-model="uiStore.mailboxPanelShow" direction="ltr" size="340px" :with-header="false" append-to-body>
+      <account v-if="uiStore.mailboxPanelShow" />
+    </el-drawer>
     <router-view class="main-view" v-slot="{ Component,route }">
       <keep-alive :include="['email','all-email','send','sys-setting','star','user','role','analysis','reg-key','draft']">
         <component :is="Component" :key="route.name"/>
@@ -11,6 +13,7 @@
 </template>
 <script setup>
 import account from '@/layout/account/index.vue'
+import mailNav from '@/layout/mail-nav/index.vue'
 import {useUiStore} from "@/store/ui.js";
 import {useSettingStore} from "@/store/setting.js";
 import {computed, onBeforeUnmount, onMounted, watch} from "vue";
@@ -20,13 +23,8 @@ import { hasPerm } from "@/perm/perm.js"
 const settingStore = useSettingStore()
 const uiStore = useUiStore();
 const route = useRoute()
-let  innerWidth =  window.innerWidth
 
 let elNotification = null
-
-const accountShow = computed(() => {
-  return uiStore.accountShow && settingStore.settings.manyEmail === 0
-})
 
 watch(() => uiStore.changeNotice, () => {
 
@@ -81,23 +79,6 @@ function showNotice(data) {
   })
 }
 
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-  handleResize()
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-})
-
-const handleResize = () => {
-  if (['content','email','send'].includes(route.meta.name)) {
-    if (innerWidth !==  window.innerWidth) {
-      innerWidth = window.innerWidth;
-      uiStore.accountShow = window.innerWidth >= 767;
-    }
-  }
-}
 
 </script>
 <style lang="scss" scoped>
@@ -143,6 +124,27 @@ const handleResize = () => {
   }
 }
 
+
+/* 中列固定给文件夹面板；窄屏收起，避免和侧栏抢空间 */
+.main-box {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: calc(100% - 60px);
+  min-height: 0;
+
+  @media (max-width: 767px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nav-col {
+  min-width: 0;
+  overflow: hidden;
+
+  @media (max-width: 767px) {
+    display: none;
+  }
+}
 
 .main-box-show {
   display: grid;

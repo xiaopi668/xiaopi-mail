@@ -26,6 +26,7 @@ const en = {
     manage: 'Manage',
     rename: 'Rename',
     folders: 'Folders',
+    mailboxes: 'Mailboxes',
     newFolder: 'New folder',
     folderName: 'Folder name',
     folderNamePlaceholder: 'e.g. Invoices / Project A',

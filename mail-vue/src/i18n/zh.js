@@ -26,6 +26,7 @@ const zh = {
     manage: '管理',
     rename: '改名',
     folders: '文件夹',
+    mailboxes: '邮箱',
     newFolder: '新建文件夹',
     folderName: '文件夹名称',
     folderNamePlaceholder: '例如：账单 / 项目 A',

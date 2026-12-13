@@ -4,6 +4,7 @@ export const useUiStore = defineStore('ui', {
     state: () => ({
         asideShow: window.innerWidth > 1024,
         accountShow: false,
+        mailboxPanelShow: false,   // 邮箱管理抽屉（与旧的 accountShow 语义解耦）
         backgroundLoading: true,
         changeNotice: 0,
         writerRef: null,
