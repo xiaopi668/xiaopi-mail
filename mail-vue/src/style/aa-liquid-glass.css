@@ -17,6 +17,7 @@
   --aa-text: #0a0a0a;
   --aa-text-muted: #737373;
   --aa-hairline: #e5e5e5;
+  --aa-divider: #ededed;
   --aa-input-border: #e5e5e5;
   --aa-ring: #a1a1a1;
   --aa-glass-tint: 92%;
@@ -37,7 +38,10 @@ html.dark {
   --aa-elevated: #262626;
   --aa-text: #fafafa;
   --aa-text-muted: #a1a1a1;
-  --aa-hairline: rgba(255, 255, 255, 0.1);
+  --aa-hairline: rgba(255, 255, 255, 0.08);
+  /* 分区线比"容器轮廓"弱一档：轮廓要能看出边界，分区只是暗示分组，
+     画太重就满屏都是横线 */
+  --aa-divider: rgba(255, 255, 255, 0.055);
   --aa-input-border: rgba(255, 255, 255, 0.15);
   --aa-ring: #737373;
   --aa-glass-tint: 70%;
@@ -76,8 +80,8 @@ html.dark {
   --el-text-color-disabled: #525252;
 
   --el-border-color: var(--aa-hairline);
-  --el-border-color-light: rgba(255, 255, 255, 0.08);
-  --el-border-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-border-color-light: rgba(255, 255, 255, 0.055);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.04);
   --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
   --el-border-color-dark: rgba(255, 255, 255, 0.16);
   --el-border-color-darker: rgba(255, 255, 255, 0.2);
@@ -292,7 +296,7 @@ html.dark :focus-visible {
   outline-offset: 2px;
 }
 
-/* 输入框不吃任何全局焦点环（两种主题都成立）：Element Plus 是「圆角外壳 + 里面的方形 <input>」，
+/* 输入框不吃全局焦点环：Element Plus 是「圆角外壳 + 里面的方形 <input>」，
    outline 画在内层方盒子上，会在圆角壳里再套一个直角框，看起来像多出来一层边框。
    焦点状态由 .el-input__wrapper.is-focus 的 box-shadow 表达，见「控件细节」一节。 */
 :is(input, textarea, select, .el-input__inner, .el-textarea__inner, .el-select__input):focus-visible {
@@ -325,10 +329,6 @@ html.dark #login-box {
   }
 
   html.dark #login-box .container {
-    background: var(--aa-card) !important;
-  }
-
-  html:not(.dark) #login-box .container {
     background: var(--aa-card) !important;
   }
 }
@@ -407,17 +407,27 @@ html.dark .choose-item {
 
 /* 顶栏与列表工具条：用 1px 发丝线分区，不靠背景色块 */
 html.dark .header {
-  box-shadow: inset 0 -1px 0 0 var(--aa-hairline);
+  box-shadow: inset 0 -1px 0 0 var(--aa-divider);
 }
 
 html.dark .header-actions {
   background: var(--aa-canvas);
-  box-shadow: inset 0 -1px 0 0 var(--aa-hairline);
+  box-shadow: inset 0 -1px 0 0 var(--aa-divider);
+}
+
+/* 组件自带的竖向/横向分隔也用分区线：抽屉右边、中列右边、页面顶栏下边 */
+html.dark .account-box,
+html.dark .nav-box {
+  border-right-color: var(--aa-divider);
+}
+
+html.dark .el-header {
+  border-bottom-color: var(--aa-divider);
 }
 
 /* 列表行：行间发丝线 + 卡片色 hover（不改行高，避免打断虚拟滚动） */
 html.dark .email-row {
-  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -1px 0 0 var(--aa-divider);
 }
 
 html.dark .email-row:hover {
@@ -431,23 +441,6 @@ html.dark .search-placeholder {
   background: var(--aa-card);
   box-shadow: inset 0 0 0 1px var(--aa-hairline);
   color: var(--aa-text-muted);
-}
-
-/* ------------------------------------------------- 浅色主题的行动色 */
-/* AA 浅色下行动色是深色胶囊，蓝色 #1890ff 不再作为主按钮底色 */
-html:not(.dark) .compose-bar {
-  background: #171717;
-  color: #fafafa;
-  border-radius: var(--aa-radius-pill);
-  height: 40px;
-}
-
-html:not(.dark) .compose-bar:hover {
-  background: #262626;
-}
-
-html:not(.dark) .compose-bar svg {
-  color: #fafafa;
 }
 
 /* ------------------------------------------------------------- 详情页 */
@@ -496,16 +489,6 @@ html.dark .settings-page .edit-name {
   text-decoration: underline !important;
   text-underline-offset: 3px;
   text-decoration-color: rgba(255, 255, 255, 0.35) !important;
-}
-
-/* 主题预览缩略图里的强调块原先是 #91caff / #409eff，换成中性灰 */
-html.dark .theme-preview .preview-sidebar i:first-child,
-html:not(.dark) .theme-preview .preview-sidebar i:first-child {
-  background: #a1a1a1 !important;
-}
-
-html.dark .theme-preview.preview-dark .preview-sidebar i:first-child {
-  background: #d4d4d4 !important;
 }
 
 /* ------------------------------------------------------------ 撰写器 */
@@ -616,9 +599,9 @@ html.dark .settings-page .box {
 }
 
 html.dark .settings-page .title {
-  margin: 20px 0 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--aa-hairline);
+  margin: 26px 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--aa-divider);
 }
 
 html.dark .settings-page .title:first-child {

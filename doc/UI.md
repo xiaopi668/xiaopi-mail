@@ -30,7 +30,9 @@
 `aa-liquid-glass.css` 做了四组映射：
 
 1. **自有令牌** `--aa-canvas / --aa-card / --aa-elevated / --aa-text / --aa-text-muted /
-   --aa-hairline / --aa-radius*`
+   --aa-hairline / --aa-divider / --aa-radius*`
+   —— `--aa-hairline`（0.08 白）管**容器轮廓**，`--aa-divider`（0.055 白）管**元素之间的分区线**；
+   两个混用会满屏都是横线，见 §5.4
 2. **Element Plus 变量**：`--el-bg-color*`、`--el-text-color-*`、`--el-border-color-*`、
    `--el-fill-color-*`、`--el-border-radius-*`、`--el-box-shadow*`
 3. **项目自有变量**（`style.css` 里那批）：`--aside-backgound`、
@@ -41,7 +43,10 @@
 
 **主色 `--el-color-primary` 设为 `#e5e5e5`**（近白），因为 AA 界面本身不出彩色：
 行动色就是"白色胶囊 + 深色字"。`html.dark .el-button--primary` 显式把文字压成 `#0a0a0a`，
-否则 Element 默认白字会变成白底白字。浅色主题的行动色反过来是深色胶囊（`#171717`）。
+否则 Element 默认白字会变成白底白字。
+
+> 只保留深色一种模式：`index.html` 的 `<html>` 上静态写着 `class="dark"`，首屏不再读
+> `localStorage` 切主题，个人设置里的主题切换器与 `store/ui.js` 的 `dark` 字段都已删除。
 
 ## 三、当前效果
 
@@ -70,7 +75,6 @@ chrome --headless=new --window-size=1440,900 --virtual-time-budget=15000 \
 
 - `--stage` 登录后落到的路径；`--click` 页面就绪后自动点的选择器（进详情、开撰写器都靠它）
 - 点击是**重试式**的：虚拟列表会在数据刷新时重建行节点，单次点击容易落在被替换的旧节点上
-- `--theme light` 可切浅色
 - `--probe "<js 表达式>"` 在点击稳定后求值，把结果写进页面里的 `#probeout`（配合 `--dump-dom` 读出来）。
   定位"到底是哪个元素在画背景/圆角"就靠它，比盲猜选择器快得多
 
@@ -148,16 +152,39 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 实现是 `layout/main/index.vue` 里的 `MAIL_VIEWS` 白名单 + `.main-box.no-nav{grid-template-columns:1fr}`；
 中列用 `display:none` 而不是 `v-if`，切回来时文件夹不用重新拉一遍。
 
+## 5.4 轮廓线 vs 分区线：两个令牌，别混用
+
+初版所有 1px 线都取同一个 `--aa-hairline`（`rgba(255,255,255,.1)`），结果设置页四条分组线、
+列表每行的下边线、顶栏分隔全是一个亮度，整屏像被横线切碎——用户反馈"元素间的分界线太明显"。
+
+拆成两个令牌，按职责分：
+
+| 令牌 | 值 | 用在哪 |
+|---|---|---|
+| `--aa-hairline` | `rgba(255,255,255,.08)` | 需要看清边界的**轮廓**：卡片外框、输入框、气泡、侧栏右边 |
+| `--aa-divider` | `rgba(255,255,255,.055)` | 只暗示分组的**分区线**：设置页 `.title` 下边、`.email-row` 行间、顶栏与工具条下边、抽屉/中列竖分隔 |
+
+实测（截图取同一列像素，画布 `#171717`）：
+
+| | 分组线像素 | 相对画布 |
+|---|---|---|
+| 0.10 单一令牌 | 46 | +23 |
+| 0.055 分区线 | 35 | +12 |
+
+Element Plus 的 `--el-border-color-light` / `-lighter` 同步收到 `0.055` / `0.04`，
+否则表格、下拉里还留着一批 `.08` 的线，和周围的弱线不成比例。
+
+
 ## 六、验收过的点
 
 - `pnpm --prefix mail-vue run build` 通过（CSS 走同一套 Vite 产物，无额外依赖）
 - 暗色：登录页、收件箱、侧栏选中态、顶栏分隔、列表 hover、下拉/对话框/通知玻璃
-- 浅色：登录页不被渐变污染、行动色为深色胶囊、其余保持原样
+- 只有深色一种模式：`<html class="dark">` 静态写死，`--theme` 参数与 `ui.dark` 持久化都已移除
 - 移动端断点（`<768px`）未改：登录卡片仍占满宽度，只去掉圆角与投影
 - 暗色 tooltip：`设置页` 的 `ⓘ` 悬停气泡为 `#fafafa` 字 + `#262626` 底（见 §8.4）
 - 非邮件页中列收起：`/system-settings`、`/settings` 截图无 260px 空列
 - 中列顶栏只剩一个 `+`；刷新只保留列表工具栏那一个
-- 添加邮箱弹窗：`append-to-body` 后 400px 居中，输入框与 `@域名` 完整可见，按钮满宽（暗/浅两套都验过）
+- 添加邮箱弹窗：`append-to-body` 后 400px 居中，输入框与 `@域名` 完整可见，按钮满宽（改前/改后都验过）
 - 输入框聚焦：圆角外壳发光 + 无直角 outline（见 §8.6）
 
 ## 七、这一层没做的事（有意留白）
