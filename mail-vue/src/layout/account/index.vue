@@ -75,7 +75,10 @@
       </div>
 
     </el-scrollbar>
-    <el-dialog v-model="showAdd" :title="$t('addAccount')">
+    <!-- append-to-body：抽屉只有 340px 宽且 overflow:hidden，弹窗留在组件里会被右侧裁掉，
+         输入框和「添加」按钮都只能看到一半 -->
+    <el-dialog v-model="showAdd" :title="$t('addAccount')" append-to-body class="account-dialog"
+               width="min(400px, calc(100vw - 40px))">
       <div class="container">
         <el-input v-model="addForm.email" ref="addRef" type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
           <template #append>
@@ -116,7 +119,8 @@
         <span style="font-size: 12px;color: #F56C6C" v-if="botJsError">{{ $t('verifyModuleFailed', {action: $t('add')}) }}</span>
       </div>
     </el-dialog>
-    <el-dialog v-model="setNameShow" :title="$t('changeUserName')">
+    <el-dialog v-model="setNameShow" :title="$t('changeUserName')" append-to-body class="account-dialog"
+               width="min(400px, calc(100vw - 40px))">
       <div class="container">
         <el-input v-model="accountName" type="text" :placeholder="$t('username')" autocomplete="off" @keyup.enter="setName">
         </el-input>
@@ -541,6 +545,20 @@ function submit() {
 path[fill="#ffdda1"] {
   fill: #ffdd7d;
 }
+
+/* 弹窗用 append-to-body 挂到 body 上（抽屉会把它裁掉），
+   所以它脱离了 .account-box 的作用域，这里改成不带 scoped 的显式类名。 */
+.account-dialog {
+  .btn {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .el-input-group__append {
+    padding: 0 0 0 8px;
+    background: var(--el-bg-color);
+  }
+}
 </style>
 <style scoped lang="scss">
 .account-box {
@@ -599,11 +617,6 @@ path[fill="#ffdda1"] {
     }
   }
 
-  .btn {
-    width: 100%;
-    margin-top: 15px;
-  }
-
   .item {
     background-color: var(--el-bg-color);
     border-radius: 8px;
@@ -658,21 +671,6 @@ path[fill="#ffdda1"] {
 .setting-icon {
   position: relative;
   top: 6px;
-}
-
-:deep(.el-input-group__append) {
-  padding: 0 !important;
-  padding-left: 8px !important;
-  background: var(--el-bg-color);
-}
-
-:deep(.el-dialog) {
-  width: 400px !important;
-  @media (max-width: 440px) {
-    width: calc(100% - 40px) !important;
-    margin-right: 20px !important;
-    margin-left: 20px !important;
-  }
 }
 
 .select {
