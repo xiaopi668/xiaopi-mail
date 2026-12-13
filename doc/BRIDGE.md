@@ -136,6 +136,23 @@ curl -s -H "Authorization: $TOKEN" -H 'Content-Type: application/json' \
 ### 2.5 应用专用密码（IMAP/SMTP 不该用网页密码）
 
 网页登录一旦开启 `loginVerify` / Turnstile，协议桥的 `POST /api/login` 会被拦。
+认证规则先说清楚（这条边界踩过一次）：
+
+三个入口，三套规则：
+
+| 入口 | 请求 | 登录邮箱 | 名下子邮箱 | Turnstile |
+|---|---|---|---|---|
+| 网页登录 | `POST /api/login` `{email, password}` | ✅ | ❌ `notExistUser` | 按设置校验 |
+| 网页登录（凭证式） | `POST /api/login` `{email, appPassword}` | ✅ | ✅（反查所属用户） | 跳过 |
+| 协议桥登录 | `POST /api/bridge/login` `{email, password}` | ✅ | ✅（反查所属用户） | 跳过 |
+
+网页登录只认 `user.email`：否则任何一个子地址 + 同一个密码就能进主账号，
+子邮箱的权限边界被抹平。协议客户端要嘛用**应用专用密码**，要嘛走 `/api/bridge/login`。
+
+`/api/bridge/login` 是给 relay 用的：客户端没法过人机验证，所以它跳过 Turnstile。
+为避免这个入口被拿来绕过网页侧的验证码，可以给 Worker 配一个 `bridge_secret`，
+配了之后必须带 `X-Bridge-Secret` 头；relay 侧对应环境变量是 `CM_BRIDGE_SECRET`。
+
 应用专用密码是专门给协议桥和第三方客户端用的可撤销凭据：
 
 | 方法 | 路径 | 说明 |

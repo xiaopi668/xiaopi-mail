@@ -109,7 +109,7 @@ const appPasswordService = {
 			throw new BizError(t('appPasswordWrong'), 401);
 		}
 
-		const userRow = await loginService.resolveUser(c, email);
+		const userRow = await loginService.resolveAddressUser(c, email);
 
 		if (!userRow) {
 			throw new BizError(t('notExistUser'));

@@ -11,6 +11,7 @@ import app from '../hono/hono';
 
 const exclude = [
 	'/login',
+	'/bridge/login',
 	'/register',
 	'/oss',
 	'/setting/websiteConfig',

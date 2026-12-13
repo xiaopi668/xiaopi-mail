@@ -224,10 +224,20 @@ const loginService = {
 		return { type: regKeyRow.roleId, regKeyId: regKeyRow.regKeyId };
 	},
 
-	// 登录身份解析：先用登录邮箱匹配 user 表；不中则按「名下邮箱地址」反查其所属用户。
-	// 这样 SMTP / IMAP / POP3 客户端可以用自己任意一个在册地址当用户名，密码仍是同一个。
-	// 已注销的邮箱地址不参与解析（避免注销后还能当用户名登录）。
+	// 网页登录只认「登录邮箱」本身。
+	// 名下子邮箱（me@domain 之下的其它地址）不能当账号用网页密码登录——
+	// 否则任何一个子地址 + 同一个密码就能进到主账号，权限边界就被抹平了。
 	async resolveUser(c, email) {
+		if (!email) {
+			return null;
+		}
+		return userService.selectByEmailIncludeDel(c, email);
+	},
+
+	// 协议桥专用：允许用「名下任意在册地址」反查所属用户。
+	// 只有应用专用密码登录会走到这里（SMTP / IMAP / POP3 客户端用地址当用户名），
+	// 已注销的地址不参与解析。
+	async resolveAddressUser(c, email) {
 		const direct = await userService.selectByEmailIncludeDel(c, email);
 
 		if (direct) {
@@ -247,15 +257,18 @@ const loginService = {
 		return orm(c).select().from(user).where(eq(user.userId, accountRow.userId)).get();
 	},
 
-	async login(c, params, noVerifyPwd = false) {
+	// addressMode=true 只给协议桥用：允许子邮箱地址当用户名、跳过 Turnstile。
+	// 网页登录必须走 addressMode=false（默认），只认登录邮箱本身。
+	async login(c, params, noVerifyPwd = false, options = {}) {
 
+		const { addressMode = false } = options;
 		const { email, password, token } = params;
 
 		if ((!email || !password) && !noVerifyPwd) {
 			throw new BizError(t('emailAndPwdEmpty'));
 		}
 
-		if (!noVerifyPwd) {
+		if (!noVerifyPwd && !addressMode) {
 			const { loginVerify, loginVerifyCount = 1 } = await settingService.query(c);
 			if (loginVerify === settingConst.loginVerify.OPEN ||
 				(loginVerify === settingConst.loginVerify.COUNT && !await verifyRecordService.consumeLoginAttempt(c, loginVerifyCount))) {
@@ -263,7 +276,9 @@ const loginService = {
 			}
 		}
 
-		const userRow = await this.resolveUser(c, email);
+		const userRow = addressMode
+			? await this.resolveAddressUser(c, email)
+			: await this.resolveUser(c, email);
 
 		if (!userRow) {
 			throw new BizError(t('notExistUser'));
