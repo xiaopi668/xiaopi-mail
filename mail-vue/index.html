@@ -1,33 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#F1F1F1" id="theme-color-meta">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="description" content="An all-in-one email service platform powered by Cloudflare | 基于 Cloudflare 的一站式邮箱服务平台">
   <title>Cloud Mail</title>
   <link rel="icon" href="/public/mail.png" type="image/png">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script>
-    const uiStoreStr =  localStorage.getItem('ui')
-    let isDark = false
-    if (uiStoreStr) {
-      const uiStore =  JSON.parse(uiStoreStr)
-      isDark = uiStore.dark
-      const root = document.documentElement
-      root.setAttribute('class', isDark ? 'dark' : '');
-    }
-    const metaTag = document.getElementById('theme-color-meta');
-    const isMobile =  !window.matchMedia("(pointer: fine) and (hover: hover)").matches;
-    metaTag.setAttribute('content', isDark ? (isMobile ? '#141414' : '#000000') : (isMobile ? '#FFFFFF' : '#F1F1F1'));
-  </script>
 </head>
 <style>
+  /* 只有深色一种模式：html 上直接写死 class="dark"，首屏不再按 localStorage 切 */
   html {
-    background: #FFFFFF;
-  }
-  .dark {
-    background: #141414;
+    background: #0a0a0a;
   }
   #loading-first {
     position: fixed;

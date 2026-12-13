@@ -9,7 +9,6 @@
 import {ref, onMounted, onBeforeUnmount, watch, nextTick, shallowRef, defineEmits, computed} from 'vue';
 import loading from "@/components/loading/index.vue";
 import {useI18n} from 'vue-i18n'
-import {useUiStore} from '@/store/ui.js'
 import {useSettingStore} from '@/store/setting.js'
 
 defineExpose({
@@ -36,7 +35,6 @@ const editor = shallowRef(null);
 const isInitialized = ref(false);
 const editorRef = ref(null);
 const showLoading = ref(false);
-const uiStore = useUiStore();
 const settingStore = useSettingStore();
 
 onMounted(() => {
@@ -53,7 +51,7 @@ watch(() => props.defValue, (newValue) => {
   }
 });
 
-watch(() => [uiStore.dark, settingStore.lang], () => {
+watch(() => settingStore.lang, () => {
   destroyEditor();
   initEditor();
 });
@@ -94,11 +92,12 @@ function initEditor() {
     //relative_urls: false,  //阻止 img标签域名和网站域名相同 自动把链接转换相对路径
     //remove_script_host: false, // 阻止删除 URL 中的域名
     forced_root_block: 'div',
-    skin: `${uiStore.dark ? 'oxide-dark' : 'oxide'}`,
-    content_css: `/tinymce/css/index.css,${uiStore.dark ? 'dark' : 'default'}`,
+    // 只有深色一种模式，编辑器皮肤固定跟着走
+    skin: 'oxide-dark',
+    content_css: '/tinymce/css/index.css,dark',
     content_style: `:root {
-         --scrollbar-track-color: ${uiStore.dark ? '#141414' : '#FFFFFF'};
-         --scrollbar-thumb-color: ${uiStore.dark ? '#8D9095' : '#A8ABB2'};
+         --scrollbar-track-color: #141414;
+         --scrollbar-thumb-color: #8D9095;
     }`,
     plugins: 'link image advlist lists  emoticons fullscreen  table preview code',
     toolbar: 'bold emoticons forecolor backcolor italic fontsize | alignleft aligncenter alignright alignjustify | outdent indent |  bullist numlist | link image  | table code preview fullscreen',

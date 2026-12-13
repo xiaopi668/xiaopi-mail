@@ -48,10 +48,6 @@
       </div>
     </div>
     <div class="preference-item">
-      <div class="title" id="theme-label">{{$t('themeStyle')}}</div>
-      <ThemeSelector/>
-    </div>
-    <div class="preference-item">
       <div class="title">{{$t('noticeTitle')}}</div>
       <div class="language-row setting-row">
         <div>{{$t('noticeInfo')}}</div>
@@ -90,7 +86,6 @@ import {useAccountStore} from "@/store/account.js";
 import {useI18n} from "vue-i18n";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
-import ThemeSelector from "@/components/theme-selector/index.vue";
 
 const { t } = useI18n()
 const accountStore = useAccountStore()

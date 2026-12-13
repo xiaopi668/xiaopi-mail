@@ -50,7 +50,7 @@ A protocol bridge under `/api/bridge/*`, so SMTP / IMAP / POP3 clients can send 
 ### 3. UI
 
 - **Three columns**: sidebar for the mailbox list, middle column for mail navigation and folders, right column for the message list; admin and settings pages give the whole middle column back
-- **AA Liquid Glass dark theme layer**: flat solid canvas, glass only on floating layers, radius scale 8 / 10 / 14 / 18 / 999
+- **AA Liquid Glass dark theme layer**: flat solid canvas, glass only on floating layers, radius scale 8 / 10 / 14 / 18 / 999. **Dark only** — the light theme and its switcher are gone
 - **Screenshot harness** `doc/ui/harness.py`: serves the built dist with stubbed APIs, supports multi-step clicks — UI changes reproduce their own screenshots
 
 ## Screenshots
@@ -125,7 +125,7 @@ scripts/sync-upstream.sh     # tests → ff-only merge → tests → build
 
 - 📨 **Protocol access**: SMTP / IMAP / POP3 with app-specific passwords
 - 🗂️ **Custom folders**: create / rename / delete, move mail, filter by folder
-- 🌙 **Dark theme layer**: three-column layout plus Liquid Glass floating layers
+- 🌙 **Dark theme layer**: three-column layout plus Liquid Glass floating layers (no light mode)
 
 ## Tech stack
 

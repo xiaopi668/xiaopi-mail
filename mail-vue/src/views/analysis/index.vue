@@ -186,15 +186,15 @@ const emailColumnData = {
 }
 
 const topic = computed(() => ({
-  color: uiStore.dark ? '#E5EAF3' : '#303133',
-  background: uiStore.dark ? '#141414' : '#FFFFFF',
-  borderColor: uiStore.dark ? '#141414' : '#FFFFFF',
-  scaleLineColor: uiStore.dark ? '#636466' : '#CDD0D6',
-  crossColor: uiStore.dark ? '#8D9095' : '#A8ABB2',
-  axisColor: uiStore.dark ? '#A3A6AD' : '#909399',
-  splitLineColor: uiStore.dark ? '#58585B' : '#D4D7DE',
-  gaugeSplitLine: uiStore.dark ? '#CFD3DC' : '#606266',
-  containerBackground: uiStore.dark ? '#6C6E72' : '#E6EBF8'
+  color: '#E5EAF3',
+  background: '#141414',
+  borderColor: '#141414',
+  scaleLineColor: '#636466',
+  crossColor: '#8D9095',
+  axisColor: '#A3A6AD',
+  splitLineColor: '#58585B',
+  gaugeSplitLine: '#CFD3DC',
+  containerBackground: '#6C6E72'
 }))
 let daySendTotal = 0
 let leaveWidth = 0
@@ -205,7 +205,6 @@ let sendGauge = null
 let first = true
 let boxKey = ref(0)
 let senderPieLeft = window.innerWidth < 500 ? `${window.innerWidth - 110}` : '72%'
-let analysisDark = uiStore.dark
 
 onMounted(() => {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -262,9 +261,6 @@ onActivated(() => {
     widthChange()
   } else if (!senderPie) {
     widthChange()
-  } else if (analysisDark !== uiStore.dark) {
-    initPicture()
-    analysisDark = uiStore.dark
   }
 })
 
@@ -276,12 +272,6 @@ window.onresize = () => {
   setStyle()
   widthChange()
 }
-
-watch(() => uiStore.dark, () => {
-  if (route.name !== 'analysis') return
-  analysisDark = uiStore.dark
-  initPicture()
-})
 
 function initPicture() {
   if (route.name !== 'analysis') return
@@ -930,8 +920,6 @@ function createSendGauge() {
 }
 
 </style>
-
-
 
 
 

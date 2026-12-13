@@ -280,6 +280,12 @@ async v3_7DB(c) {
 | `doc/ui/*.png` | 新增 | 界面验收截图（登录 / 收件箱 / 详情 / 设置 / 撰写器，暗色） |
 | `doc/ui/harness.py` | 新增 | 截图脚手架：只读 dist + 桩接口 + 自动登录 + 重试式点击 |
 | `doc/ui/deepseek-avatar.png` | 新增 | 协作账号 `DeepSeek-xiaopi` 的头像原图（460×460），也是协作尾注配图的存档 |
+| `mail-vue/index.html` | 改 | `<html class="dark">` 静态写死，删掉首屏按 `localStorage.ui.dark` 切主题的那段脚本；`theme-color` 固定 `#0a0a0a` |
+| `mail-vue/src/components/theme-selector/index.vue` | 删除 | 只有深色一种模式，个人设置里的浅色/深色切换器下线 |
+| `mail-vue/src/store/ui.js` | 改 | 删掉 `dark` 字段与持久化项 |
+| `mail-vue/src/views/{setting,login,analysis}/index.vue`、`src/components/tiny-editor/index.vue` | 改 | 摘掉 `uiStore.dark ? A : B` 分支，直接写死深色值（TinyMCE 皮肤、ECharts 配色、登录遮罩） |
+| `mail-vue/src/i18n/{zh,en}.js` | 改 | 删掉 `themeStyle` / `lightTheme` / `darkTheme` 三个 key |
+| `mail-vue/src/style/aa-liquid-glass.css` | 改 | 删掉 `html:not(.dark)` 的浅色专属规则（登录卡片、行动色胶囊、主题预览缩略图） |
 
 > 协议桥（SMTP/IMAP/POP3）的接入方案、relay 侧改动与验收清单见 [BRIDGE.md](./BRIDGE.md)。
 

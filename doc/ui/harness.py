@@ -2,7 +2,7 @@
 """界面截图脚手架：serve dist + 桩接口 + 可选点击，用于 UI 验收。
 
 用法：
-  python3 doc/ui/harness.py --port 8942 --stage /inbox [--click .email-row] [--theme dark]
+  python3 doc/ui/harness.py --port 8942 --stage /inbox [--click .email-row]
   # 另一个终端：
   chrome --headless=new --window-size=1440,900 --virtual-time-budget=10000 \
          --screenshot=out.png http://127.0.0.1:8942/__shot
@@ -10,7 +10,6 @@
   --stage  登录后要落的路径（默认 /inbox）
   --click  页面加载后自动点击的 CSS 选择器（用于进详情页 / 开弹窗）
            多个选择器用 `|` 隔开，按顺序点：--click ".folder-add|.head-opt .add"
-  --theme  dark | light
 
 只读 dist 与内存桩数据，不连真实后端，也不改仓库文件。
 """
@@ -109,6 +108,28 @@ SETTING_QUERY = dict(SETTINGS, **{
 def ok(data):
     return {"code": 200, "message": "success", "data": data}
 
+ANALYSIS = {
+    "numberCount": {"receiveTotal": 1284, "sendTotal": 392, "accountTotal": 6, "userTotal": 3,
+                    "normalReceiveTotal": 1260, "normalSendTotal": 388,
+                    "normalAccountTotal": 5, "normalUserTotal": 2,
+                    "delReceiveTotal": 24, "delSendTotal": 4,
+                    "delAccountTotal": 1, "delUserTotal": 1},
+    "receiveRatio": {"nameRatio": [{"name": "GitHub", "total": 42}, {"name": "Cloudflare", "total": 27},
+                                   {"name": "Vercel", "total": 18}, {"name": "Stripe", "total": 13}]},
+    "userDayCount": [{"date": "2026-12-07", "total": 1}, {"date": "2026-12-08", "total": 2},
+                     {"date": "2026-12-09", "total": 2}, {"date": "2026-12-10", "total": 3},
+                     {"date": "2026-12-11", "total": 3}, {"date": "2026-12-12", "total": 3}],
+    "emailDayCount": {
+        "receiveDayCount": [{"date": "2026-12-07", "total": 120}, {"date": "2026-12-08", "total": 180},
+                            {"date": "2026-12-09", "total": 96}, {"date": "2026-12-10", "total": 210},
+                            {"date": "2026-12-11", "total": 164}, {"date": "2026-12-12", "total": 148}],
+        "sendDayCount": [{"date": "2026-12-07", "total": 40}, {"date": "2026-12-08", "total": 66},
+                         {"date": "2026-12-09", "total": 31}, {"date": "2026-12-10", "total": 88},
+                         {"date": "2026-12-11", "total": 54}, {"date": "2026-12-12", "total": 47}],
+    },
+    "daySendTotal": 326,
+}
+
 
 CLICK_SCRIPT = """<script>
 (function () {
@@ -180,7 +201,6 @@ CLICK_SCRIPT = """<script>
 class Handler(SimpleHTTPRequestHandler):
     stage = "/inbox"
     click = ""
-    theme = "dark"
     probe = ""
     event = "click"
     account_panel = False
@@ -200,14 +220,13 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
 
         if path == "/__shot":
-            dark = "true" if self.theme == "dark" else "false"
             html = ("<!doctype html><meta charset=utf-8><script>"
                     "localStorage.setItem('token','stub-token');"
-                    "localStorage.setItem('ui', JSON.stringify({accountShow:%s,dark:%s}));"
+                    "localStorage.setItem('ui', JSON.stringify({accountShow:%s}));"
                     "sessionStorage.setItem('shotClick', %r);"
                     "sessionStorage.setItem('shotProbe', %r);"
                     "sessionStorage.setItem('shotEvent', %r);"
-                    "location.replace(%r);</script>") % ("true" if self.account_panel else "false", dark, self.click, self.probe, self.event, self.stage)
+                    "location.replace(%r);</script>") % ("true" if self.account_panel else "false", self.click, self.probe, self.event, self.stage)
             return self._send(html.encode(), "text/html; charset=utf-8")
 
         if path.startswith("/api/my/loginUserInfo"):
@@ -238,6 +257,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send(ok(data))
         if path.startswith("/api/setting/query"):
             return self._send(ok(SETTING_QUERY))
+        if path.startswith("/api/analysis/echarts"):
+            return self._send(ok(ANALYSIS))
         if path.startswith("/api/"):
             return self._send(ok([]))
 
@@ -274,7 +295,6 @@ def main():
     ap.add_argument("--port", type=int, default=8942)
     ap.add_argument("--stage", default="/inbox")
     ap.add_argument("--click", default="", help="CSS 选择器；多个用 | 分隔，按顺序点击")
-    ap.add_argument("--theme", default="dark", choices=["dark", "light"])
     ap.add_argument("--account-panel", action="store_true", help="打开左侧邮箱列表面板")
     ap.add_argument("--probe", default="", help="点击后执行的 JS 表达式，结果写进 #probeout")
     ap.add_argument("--event", default="click", choices=["click", "contextmenu", "hover"],
@@ -283,7 +303,6 @@ def main():
 
     Handler.stage = args.stage
     Handler.click = args.click
-    Handler.theme = args.theme
     Handler.probe = args.probe
     Handler.event = args.event
     Handler.account_panel = args.account_panel
