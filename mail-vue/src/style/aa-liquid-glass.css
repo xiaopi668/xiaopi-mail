@@ -434,6 +434,88 @@ html.dark .email-row:hover {
   background: var(--aa-card);
 }
 
+/* ------------------------------------------------- 网站背景（个性化设置） */
+/* layout/index.vue 在最前面铺一层固定背景：图片 → 模糊 → scrim。
+   面板让出实心底色，图片就成了整站的环境光。 */
+html.has-site-bg .site-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html.has-site-bg .site-bg-image {
+  position: absolute;
+  inset: -10%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(56px) saturate(130%);
+  transform: scale(1.08);
+}
+
+/* scrim 压暗，正文照样读得清；只当氛围，不当画面 */
+html.has-site-bg .site-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.68);
+}
+
+/* 侧栏、顶栏、内容列全部让开：压暗只做一次（site-bg-scrim），
+   面板再叠一层半透明会把侧栏和顶栏压得比内容区更黑，看起来像"没铺到" */
+html.has-site-bg .aside,
+html.has-site-bg .el-header,
+html.has-site-bg .main-container {
+  background: transparent !important;
+}
+
+/* 这几处是"第二层"：变量一改，里面每个菜单项、滚动区、中列跟着透 */
+html.has-site-bg {
+  --aside-backgound: transparent;
+  --el-menu-bg-color: transparent;
+}
+
+html.has-site-bg .nav-box {
+  background-color: transparent;
+}
+
+/* 顶栏里那层 div 自己还画着 --el-bg-color，列表工具条也是 canvas，一并让开 */
+html.has-site-bg .header,
+html.has-site-bg .header-actions {
+  background: transparent !important;
+}
+
+/* 选中态不再用实心深色块，改成半透明白，压在照片上才不像一块黑补丁 */
+html.has-site-bg {
+  --aside-menu-active-background: rgba(255, 255, 255, 0.1);
+}
+
+html.has-site-bg .nav-item.choose,
+html.has-site-bg .folder-list .item.choose {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.has-site-bg .search-placeholder {
+  background: rgba(10, 10, 10, 0.32);
+}
+
+html.has-site-bg .main-view,
+html.has-site-bg .settings-container,
+html.has-site-bg .analysis,
+html.has-site-bg .user-box,
+html.has-site-bg .perm-box,
+html.has-site-bg .reg-key,
+html.has-site-bg .email-list-box,
+html.has-site-bg .main-view .box {
+  background: transparent !important;
+}
+
+/* 邮件列表给一层薄底，行文字不直接压在照片上 */
+html.has-site-bg .email-container {
+  background: rgba(10, 10, 10, 0.3) !important;
+}
+
 /* ------------------------------------------------- 管理页：表格与页边距 */
 /* 管理表格原先直接贴边、表头自带一条底色带，和邮件列表的"透明底 + 分区线"不是一套 */
 html.dark {
@@ -668,13 +750,25 @@ html.dark .settings-page .box {
 }
 
 html.dark .settings-page .title {
-  margin: 26px 0 2px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--aa-divider);
+  margin: 26px 0 8px;
+  padding-bottom: 0;
 }
 
 html.dark .settings-page .title:first-child {
   margin-top: 0;
+}
+
+/* 卡片靠底色分层，不描边：纯黑画布上每一圈 1px 都像线框，框一多整页就成表格了 */
+html.dark .analysis .number-item,
+html.dark .analysis .picture-item,
+html.dark .analysis .picture-cs-item,
+html.dark .settings-card {
+  border-color: transparent;
+}
+
+/* 卡片标题下的那一条保留，但降成分区线级别 */
+html.dark .settings-card .card-title {
+  border-bottom-color: var(--aa-divider);
 }
 
 /* ------------------------------------------------------------ 圆角统一 */

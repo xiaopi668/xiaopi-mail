@@ -185,7 +185,7 @@ const en = {
     customization: 'Customization',
     websiteTitle: 'Title',
     loginBoxOpacity: 'Login box opacity',
-    loginBackground: 'Background',
+    websiteBackground: 'Site background',
     emailSetting: 'Email',
     receiveEmail: 'Receive email',
     autoRefresh: 'Auto refresh',

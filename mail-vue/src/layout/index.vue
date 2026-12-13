@@ -1,4 +1,9 @@
 <template>
+  <!-- 网站背景：整屏铺开的图片，模糊后作为环境底，所有面板都在它上面 -->
+  <div v-if="siteBgUrl" class="site-bg" aria-hidden="true">
+    <div class="site-bg-image" :style="{ backgroundImage: siteBgUrl }"></div>
+    <div class="site-bg-scrim"></div>
+  </div>
   <el-container class="layout">
     <el-aside
         class="aside"
@@ -25,11 +30,25 @@
 import Aside from '@/layout/aside/index.vue'
 import Header from '@/layout/header/index.vue'
 import Main from '@/layout/main/index.vue'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watchEffect } from 'vue'
+import { useSettingStore } from '@/store/setting.js'
+import { cvtR2Url } from '@/utils/convert.js'
 import {useUiStore} from "@/store/ui.js";
 import writer from '@/layout/write/index.vue'
 
 const uiStore = useUiStore();
+const settingStore = useSettingStore();
+
+// 「网站背景」：设置里那张图整屏铺开 + 模糊，作为环境层；登录页另有整页原图，互不影响
+const siteBgUrl = computed(() => {
+  const bg = settingStore.settings.background
+  return bg ? `url("${cvtR2Url(bg)}")` : ''
+})
+
+watchEffect(() => {
+  const root = document.documentElement
+  root.classList.toggle('has-site-bg', !!siteBgUrl.value)
+})
 const writerRef = ref({})
 const isMobile = ref(window.innerWidth < 1025)
 const handleResize = () => {

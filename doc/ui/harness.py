@@ -230,6 +230,7 @@ class Handler(SimpleHTTPRequestHandler):
     probe = ""
     event = "click"
     account_panel = False
+    site_bg = False
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
@@ -280,9 +281,14 @@ class Handler(SimpleHTTPRequestHandler):
             # 左侧邮箱列表面板只在 manyEmail === 0 时展开
             if self.account_panel:
                 data["manyEmail"] = 0
+            if self.site_bg:
+                data["background"] = "mail.png"
             return self._send(ok(data))
         if path.startswith("/api/setting/query"):
-            return self._send(ok(SETTING_QUERY))
+            data = dict(SETTING_QUERY)
+            if self.site_bg:
+                data["background"] = "mail.png"
+            return self._send(ok(data))
         if path.startswith("/api/analysis/echarts"):
             return self._send(ok(ANALYSIS))
         if path.startswith("/api/user/list"):
@@ -326,6 +332,7 @@ def main():
     ap.add_argument("--stage", default="/inbox")
     ap.add_argument("--click", default="", help="CSS 选择器；多个用 | 分隔，按顺序点击")
     ap.add_argument("--account-panel", action="store_true", help="打开左侧邮箱列表面板")
+    ap.add_argument("--site-bg", action="store_true", help="把网站背景设成 dist 里的 mail.png（验证背景链路）")
     ap.add_argument("--probe", default="", help="点击后执行的 JS 表达式，结果写进 #probeout")
     ap.add_argument("--event", default="click", choices=["click", "contextmenu", "hover"],
                     help="触发方式：普通点击 / 右键菜单 / 悬停")
@@ -336,6 +343,7 @@ def main():
     Handler.probe = args.probe
     Handler.event = args.event
     Handler.account_panel = args.account_panel
+    Handler.site_bg = args.site_bg
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 
 

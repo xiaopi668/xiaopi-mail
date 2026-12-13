@@ -107,7 +107,7 @@
                 </div>
               </div>
               <div class="setting-item personalized">
-                <div><span>{{ $t('loginBackground') }}</span></div>
+                <div><span>{{ $t('websiteBackground') }}</span></div>
                 <div>
                   <el-image
                       class="background"

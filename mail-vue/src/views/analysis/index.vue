@@ -366,8 +366,7 @@ function createSenderPie() {
         labelLine: {
           show: true
         },
-        // AA 界面不出彩色：图表也用中性灰阶，靠明度区分序列
-        color: ['#e5e5e5', '#a3a3a3', '#6b6b6b', '#3f3f3f', '#2a2a2a', '#1f1f1f']
+        color: ['#3CB2FF', '#13DEB9', '#FBBF24', '#FF7F50', '#BAE6FD', '#C084FC'] // 添加符合主题的配色
       }
     ]
   }
@@ -494,22 +493,22 @@ function createIncreaseLine() {
         smooth: 0.1,
         symbol: 'none',
         lineStyle: {
-          color: '#e5e5e5',
-          width: 2
+          color: '#1D84FF',
+          width: 2.5
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
             {
               offset: 0,
-              color: 'rgba(229, 229, 229, 0.22)'
+              color: 'rgba(29, 132, 255, 0.3)'
             },
             {
               offset: 1,
-              color: 'rgba(229, 229, 229, 0)'
+              color: 'rgba(29, 132, 255, 0.03)'
             }
           ])
         },
-        color: ['#e5e5e5'],
+        color: ['#1D84FF'],
       }
     ]
   };
@@ -617,7 +616,7 @@ function createEmailColumnChart() {
         },
         data: emailColumnData.receiveData,
         itemStyle: {
-          color: '#e5e5e5',
+          color: '#3CB2FF',
         }
       },
       {
@@ -632,7 +631,7 @@ function createEmailColumnChart() {
         },
         data: emailColumnData.sendData,
         itemStyle: {
-          color: '#4a4a4a',
+          color: '#13deb9',
         }
       }
     ]
@@ -662,13 +661,13 @@ function createSendGauge() {
         show: true,
         roundCap: true,
         itemStyle: {
-          color: '#e5e5e5'
+          color: '#3CB2FF'
         }
       },
       // 指针颜色（新增）
       pointer: {
         itemStyle: {
-          color: '#e5e5e5'
+          color: '#3CB2FF'
         }
       },
       axisLabel: {
@@ -707,7 +706,7 @@ function createSendGauge() {
         }
       }]
     }],
-    color: ['#e5e5e5']
+    color: ['#3CB2FF']
   };
   sendGauge.setOption(option);
 }

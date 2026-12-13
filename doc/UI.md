@@ -203,13 +203,83 @@ html.dark .user-box .scrollbar .el-scrollbar__view { padding: 0 24px 24px; }  /*
 **标签**：Element 默认 `el-tag` 在暗色下是实心浅色胶囊（因为主色被映射成近白），一块白很扎眼。
 统一成中性芯片 `--aa-elevated` + 透明边框，只有状态色（封禁红 / 警告黄 / 成功绿）保留 12% 透明度底色。
 
-**图表**：ECharts 原先用 `#3CB2FF / #13DEB9 / #FBBF24 / #FF7F50` 四色，和"界面不出彩色"的约束打架。
-改为中性灰阶 `['#e5e5e5', '#a3a3a3', '#6b6b6b', '#3f3f3f']`，折线近白 + 22% 面积渐变，
-双色柱状用 `#e5e5e5 / #4a4a4a`，仪表盘近白。序列靠**明度**区分，不靠色相。
+**图表**：保持 ECharts 原有彩色（蓝 `#3CB2FF` / 青 `#13DEB9` / 琥珀 / 珊瑚 / 折线 `#1D84FF`）。
+图表的颜色是**内容**，不是界面骨架——试过压成中性灰阶，整页立刻失去重心，用户反馈"怎么变成黑白了"。
+要收的是卡片与边框，不是配色。
+
+**卡片**：分析页的 KPI 瓦片、图表卡与系统设置的 `.settings-card` 一律 `border-color: transparent`，
+靠 `--aa-card`(#171717) 与画布 #0a0a0a 的明度差分层；个人设置的四个分组标题也不再画下划线，只靠留白分组。
+纯黑画布上每一圈 1px 都是线框，框一多整页就成表格了。
 
 分析页卡片同时收口：`--aa-radius-lg`、`18px 20px` 内边距、图标芯片去色（`--aa-elevated` +
 `--aa-text-muted`），"正常/删除"那行改成上边一条 `--aa-divider` 的分区线，数字取
 `--aa-text` / `--aa-text-muted` 而不是成功/危险色。
+
+
+## 5.7 网站背景：整屏图片 + 模糊 + scrim
+
+个性化设置里的「网站背景」不是只给登录页用的：它在最底层铺一张 `position: fixed` 的图，
+模糊之后当整站的环境底。
+
+```vue
+<div v-if="siteBgUrl" class="site-bg">
+  <div class="site-bg-image" :style="{ backgroundImage: siteBgUrl }"></div>
+  <div class="site-bg-scrim"></div>
+</div>
+```
+
+三层，缺一不可：
+
+| 层 | 作用 | 关键值 |
+|---|---|---|
+| `.site-bg` | 固定满屏、不吃事件 | `position: fixed; inset: 0; pointer-events: none` |
+| `.site-bg-image` | 图片放大 8% 再 blur，边缘不出白边 | `inset: -10%; filter: blur(56px) saturate(130%); transform: scale(1.08)` |
+| `.site-bg-scrim` | 压暗，正文仍可读 | `rgba(10, 10, 10, 0.68)` |
+
+面板全部让路，**但压暗只做一次**（`site-bg-scrim` 那 0.68）：
+
+```css
+html.has-site-bg .aside,
+html.has-site-bg .el-header,
+html.has-site-bg .main-container,
+html.has-site-bg .header,          /* 顶栏里那层 div 还画着 --el-bg-color */
+html.has-site-bg .header-actions,  /* 列表工具条也是 canvas 底 */
+html.has-site-bg .nav-box,         /* 中列 */
+html.has-site-bg .main-view,
+html.has-site-bg .settings-container,
+html.has-site-bg .analysis,
+html.has-site-bg .user-box,
+html.has-site-bg .perm-box,
+html.has-site-bg .reg-key,
+html.has-site-bg .email-list-box { background: transparent !important; }
+
+html.has-site-bg {                 /* 变量一改，菜单项、滚动区、选中态跟着透 */
+  --aside-backgound: transparent;
+  --el-menu-bg-color: transparent;
+  --aside-menu-active-background: rgba(255, 255, 255, 0.1);
+}
+```
+
+**第一次只让了最外层，结果侧栏和中列还是黑的**：`.aside` 透明了，里面的 `.el-scrollbar__wrap`
+和每个 `.el-menu-item` 仍各自画着 `--aside-backgound` / `--el-menu-bg-color`；中列 `.nav-box`
+自己也有 `--el-bg-color`；顶栏那层 `.header` 同理。所以要让到"变量级"，而不是只改容器。
+
+另外两点：
+
+- 侧栏/顶栏**不要再叠一层半透明**：`rgba(10,10,10,.42)` + 全局 scrim 0.68 = 侧栏比内容区黑一档，
+  看起来像"背景没铺到"。压暗只做一次。
+- 选中态、搜索框在照片上会变成黑补丁，改成 `rgba(255,255,255,.10)` / `rgba(10,10,10,.32)` 半透明。
+
+登录页不走这条：它仍然用原图整页背景（不模糊），两处互不影响。
+
+**踩到的坑**：给 `.main-view` 拆开写 `background-image` + `background-size: cover` 会被
+后面那些 `background: var(--el-bg-color)` 简写重置——只有 `!important` 的 `background-image`
+留下，`size` 退回 `auto`，整页变成平铺九宫格。用 `background` 简写一次性写全才稳：
+
+```css
+background: linear-gradient(rgba(10,10,10,.88), rgba(10,10,10,.88)),
+            var(--site-bg-image) center / cover no-repeat !important;
+```
 
 
 ## 六、验收过的点
@@ -225,7 +295,8 @@ html.dark .user-box .scrollbar .el-scrollbar__view { padding: 0 24px 24px; }  /*
 - 输入框聚焦：圆角外壳发光 + 无直角 outline（见 §8.6）
 - 侧栏：管理页/设置页只点亮菜单项，邮箱不高亮；在设置页点邮箱会回到收件箱（`location.pathname` 实测 `/inbox`）
 - 管理页：表格透明底 + 分区线 + 24px 页边距，标签为中性芯片（见 §5.5）
-- 分析页：KPI 瓦片与图表卡统一半径/内边距，图表走中性灰阶（见 §5.5）
+- 分析页：KPI 瓦片与图表卡统一半径/内边距、卡片不描边，图表保留彩色（见 §5.5）
+- 网站背景：设置一张图后全站铺开 + 模糊，侧栏/顶栏半透明，列表 30% 薄底（见 §5.7）
 
 ## 七、这一层没做的事（有意留白）
 

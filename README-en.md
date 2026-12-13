@@ -117,7 +117,7 @@ scripts/sync-upstream.sh     # tests → ff-only merge → tests → build
 - 📡 **Open API**: bulk user creation, multi-condition mail search
 - 🔢 **Verification-code detection**: Workers AI
 - 📈 **Data visualization**: ECharts
-- 🎨 **Personalization**: site title, login background, opacity
+- 🎨 **Personalization**: site title, site background (blurred full-page backdrop), opacity
 - 🤖 **Human verification**: Turnstile
 - 💻 **Responsive**: fits desktop and most mobile browsers
 
