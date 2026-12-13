@@ -105,6 +105,32 @@ SETTING_QUERY = dict(SETTINGS, **{
 })
 
 
+USERS = [
+    {"userId": 1, "email": "admin@xiaopi.ink", "type": 0, "status": 0, "isDel": 0,
+     "receiveEmailCount": 1284, "delReceiveEmailCount": 24,
+     "sendEmailCount": 392, "delSendEmailCount": 4, "accountCount": 4, "delAccountCount": 0,
+     "createTime": "2026-01-01 09:00:00"},
+    {"userId": 2, "email": "xiaopi@xiaopi.ink", "type": 1, "status": 0, "isDel": 0,
+     "receiveEmailCount": 96, "delReceiveEmailCount": 0,
+     "sendEmailCount": 41, "delSendEmailCount": 0, "accountCount": 2, "delAccountCount": 0,
+     "createTime": "2026-03-14 20:12:00"},
+    {"userId": 3, "email": "lab@xiaopi.ink", "type": 2, "status": 1, "isDel": 0,
+     "receiveEmailCount": 12, "delReceiveEmailCount": 3,
+     "sendEmailCount": 3, "delSendEmailCount": 0, "accountCount": 1, "delAccountCount": 0,
+     "createTime": "2026-06-02 11:35:00"},
+    {"userId": 4, "email": "gone@xiaopi.ink", "type": 2, "status": 0, "isDel": 1,
+     "receiveEmailCount": 0, "delReceiveEmailCount": 0,
+     "sendEmailCount": 0, "delSendEmailCount": 0, "accountCount": 0, "delAccountCount": 0,
+     "createTime": "2026-09-19 08:05:00"},
+]
+
+ROLES = [
+    {"roleId": 1, "name": "默认", "sort": 0, "description": "注册用户默认身份，只有收发邮件权限", "type": 0},
+    {"roleId": 2, "name": "运维", "sort": 10, "description": "可查看全部邮件与用户，不可改系统设置", "type": 1},
+    {"roleId": 3, "name": "管理员", "sort": 99, "description": "全部权限", "type": 1},
+]
+
+
 def ok(data):
     return {"code": 200, "message": "success", "data": data}
 
@@ -259,6 +285,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send(ok(SETTING_QUERY))
         if path.startswith("/api/analysis/echarts"):
             return self._send(ok(ANALYSIS))
+        if path.startswith("/api/user/list"):
+            return self._send(ok({"list": USERS, "total": len(USERS)}))
+        if path.startswith("/api/role/list"):
+            return self._send(ok(ROLES))
         if path.startswith("/api/"):
             return self._send(ok([]))
 

@@ -434,6 +434,75 @@ html.dark .email-row:hover {
   background: var(--aa-card);
 }
 
+/* ------------------------------------------------- 管理页：表格与页边距 */
+/* 管理表格原先直接贴边、表头自带一条底色带，和邮件列表的"透明底 + 分区线"不是一套 */
+html.dark {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: transparent;
+  --el-table-footer-bg-color: transparent;
+  --el-table-expanded-cell-bg-color: transparent;
+  --el-table-row-hover-bg-color: var(--aa-card);
+  --el-table-border-color: var(--aa-divider);
+  --el-table-text-color: var(--aa-text);
+  --el-table-header-text-color: var(--aa-text-muted);
+}
+
+html.dark .user-box,
+html.dark .perm-box,
+html.dark .reg-key {
+  background: var(--aa-canvas);
+}
+
+html.dark .el-table th.el-table__cell {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+html.dark .el-table td.el-table__cell,
+html.dark .el-table th.el-table__cell.is-leaf {
+  border-bottom: 1px solid var(--aa-divider);
+}
+
+/* 表格外框那两条 1px 收干净，只留行间线 */
+html.dark .el-table::before,
+html.dark .el-table--border::after,
+html.dark .el-table__inner-wrapper::before {
+  background-color: transparent;
+}
+
+/* 状态标签：默认的实心胶囊在暗色下是一块白，改成中性芯片；只有"封禁"留一点红 */
+html.dark .el-tag {
+  background: var(--aa-elevated);
+  border-color: transparent;
+  color: var(--aa-text-muted);
+  border-radius: var(--aa-radius-sm);
+  font-weight: 500;
+}
+
+html.dark .el-tag.el-tag--danger {
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+}
+
+html.dark .el-tag.el-tag--warning {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+}
+
+html.dark .el-tag.el-tag--success {
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+}
+
+/* 表格离页边 24px，别再顶到窗口边上 */
+html.dark .user-box .scrollbar .el-scrollbar__view,
+html.dark .perm-box .perm-scrollbar .el-scrollbar__view,
+html.dark .reg-key .scrollbar .el-scrollbar__view {
+  padding: 0 24px 24px;
+}
+
 /* 搜索框：18px 圆角的中景输入面 */
 html.dark .search-placeholder {
   height: 38px;

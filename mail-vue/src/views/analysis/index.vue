@@ -366,7 +366,8 @@ function createSenderPie() {
         labelLine: {
           show: true
         },
-        color: ['#3CB2FF', '#13DEB9', '#FBBF24', '#FF7F50', '#BAE6FD', '#C084FC'] // 添加符合主题的配色
+        // AA 界面不出彩色：图表也用中性灰阶，靠明度区分序列
+        color: ['#e5e5e5', '#a3a3a3', '#6b6b6b', '#3f3f3f', '#2a2a2a', '#1f1f1f']
       }
     ]
   }
@@ -493,22 +494,22 @@ function createIncreaseLine() {
         smooth: 0.1,
         symbol: 'none',
         lineStyle: {
-          color: '#1D84FF',
-          width: 2.5
+          color: '#e5e5e5',
+          width: 2
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
             {
               offset: 0,
-              color: 'rgba(29, 132, 255, 0.3)'
+              color: 'rgba(229, 229, 229, 0.22)'
             },
             {
               offset: 1,
-              color: 'rgba(29, 132, 255, 0.03)'
+              color: 'rgba(229, 229, 229, 0)'
             }
           ])
         },
-        color: ['#1D84FF'],
+        color: ['#e5e5e5'],
       }
     ]
   };
@@ -616,7 +617,7 @@ function createEmailColumnChart() {
         },
         data: emailColumnData.receiveData,
         itemStyle: {
-          color: '#3CB2FF',
+          color: '#e5e5e5',
         }
       },
       {
@@ -631,7 +632,7 @@ function createEmailColumnChart() {
         },
         data: emailColumnData.sendData,
         itemStyle: {
-          color: '#13deb9',
+          color: '#4a4a4a',
         }
       }
     ]
@@ -661,13 +662,13 @@ function createSendGauge() {
         show: true,
         roundCap: true,
         itemStyle: {
-          color: '#3CB2FF'
+          color: '#e5e5e5'
         }
       },
       // 指针颜色（新增）
       pointer: {
         itemStyle: {
-          color: '#3CB2FF'
+          color: '#e5e5e5'
         }
       },
       axisLabel: {
@@ -706,7 +707,7 @@ function createSendGauge() {
         }
       }]
     }],
-    color: ['#3CB2FF']
+    color: ['#e5e5e5']
   };
   sendGauge.setOption(option);
 }
@@ -742,9 +743,9 @@ function createSendGauge() {
 
 .analysis {
   height: 100%;
-  padding: 20px 20px 30px;
-  gap: 20px;
-  background: var(--settings-page-background);
+  padding: 24px 28px 40px;
+  gap: 16px;
+  background: var(--el-bg-color-page);
   display: grid;
   grid-auto-rows: min-content;
   @media (max-width: 1024px) {
@@ -753,10 +754,11 @@ function createSendGauge() {
   }
 
   .title {
-    margin-top: 10px;
-    margin-left: 15px;
-    font-size: 18px;
-    font-weight: 500;
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: var(--aa-text, var(--el-text-color-primary));
   }
 
   .number {
@@ -772,10 +774,10 @@ function createSendGauge() {
     }
 
     .number-item {
-      background: var(--el-bg-color);
-      border-radius: 8px;
+      background: var(--aa-card, var(--el-bg-color));
+      border-radius: var(--aa-radius-lg, 14px);
       border: 1px solid var(--el-border-color);
-      padding: 21px 20px;
+      padding: 18px 20px;
 
       .top {
         display: grid;
@@ -810,10 +812,10 @@ function createSendGauge() {
             position: relative;
             display: grid;
             align-items: center;
-            padding: 14px;
-            border-radius: 8px;
-            background: var(--el-color-primary-light-9);
-            color: var(--el-color-primary);
+            padding: 12px;
+            border-radius: var(--aa-radius, 10px);
+            background: var(--aa-elevated, var(--el-fill-color-light));
+            color: var(--aa-text-muted, var(--el-text-color-secondary));
           }
         }
 
@@ -822,23 +824,26 @@ function createSendGauge() {
       .delete-ratio {
         width: 100%;
         display: grid;
-        grid-template-columns:  auto auto;
+        grid-template-columns: auto auto;
         justify-content: start;
         gap: 20px;
-        padding-top: 5px;
-        font-size: 14px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--aa-divider, var(--el-border-color-lighter));
+        font-size: 13px;
+        color: var(--aa-text-muted, var(--el-text-color-secondary));
 
         .normal {
           width: fit-content;
-          color: var(--el-color-success);
-          font-weight: bold;;
+          color: var(--aa-text, var(--el-text-color-primary));
+          font-weight: 500;
           margin-left: 3px;
         }
 
         .deleted {
           width: fit-content;
-          color: var(--el-color-danger);
-          font-weight: bold;;
+          color: var(--aa-text-muted, var(--el-text-color-secondary));
+          font-weight: 500;
           margin-left: 3px;
         }
       }
@@ -858,9 +863,10 @@ function createSendGauge() {
     }
 
     .picture-item {
-      background: var(--el-bg-color);
-      border-radius: 8px;
+      background: var(--aa-card, var(--el-bg-color));
+      border-radius: var(--aa-radius-lg, 14px);
       border: 1px solid var(--el-border-color);
+      padding: 18px 18px 6px;
 
       .source-button {
         padding-right: 15px;
@@ -898,9 +904,10 @@ function createSendGauge() {
     }
 
     .picture-cs-item {
-      background: var(--el-bg-color);
-      border-radius: 8px;
+      background: var(--aa-card, var(--el-bg-color));
+      border-radius: var(--aa-radius-lg, 14px);
       border: 1px solid var(--el-border-color);
+      padding: 18px 18px 6px;
 
       .send-count {
         height: 330px;
