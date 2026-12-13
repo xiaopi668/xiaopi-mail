@@ -61,6 +61,8 @@
 | 右键菜单 | ![菜单](./ui/menu-dark.png) |
 | 布局（侧栏邮箱 / 中列文件夹） | ![布局](./ui/layout-dark.png) |
 | 文件夹视图 | ![文件夹](./ui/folders-dark.png) |
+| 分析页 | ![分析](./ui/analysis-dark.png) |
+| 用户列表（表格） | ![用户](./ui/user-dark.png) |
 
 ### 截图怎么复现
 
@@ -130,7 +132,7 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 
 | 位置 | 内容 | 说明 |
 |---|---|---|
-| 侧栏 | 撰写按钮 · **邮箱列表**（当前账号高亮，点击切换）· 个人设置 · 管理组 | 切换邮箱会清掉 `?folderId`，避免停在新邮箱不存在的文件夹上 |
+| 侧栏 | 撰写按钮 · **邮箱列表**（只在邮件页高亮当前邮箱）· 个人设置 · 管理组 | 点邮箱 = 打开这个邮箱：不在收件箱/已发送/草稿箱/星标/详情页时一律跳回收件箱并清掉 `?folderId` |
 | 中列 260px | **邮件导航**：收件箱 / 已发送 / 草稿箱 / 星标邮件 → **文件夹**（`+` 新建、计数、hover `•••` 改名删除） | 已发送与草稿箱需要 `email:send` 权限，无权限时整项不渲染（与原侧栏 `v-perm` 行为一致） |
 | ↑ 中列顶栏只留 `+` | 刷新交给右列列表工具栏那一个 | 曾经两边各放一个 `ion:reload`，同一行并排两个刷新图标，指代不同却长得一样 |
 | 右列 | 邮件列表 | 文件夹视图下按 `?folderId` 过滤，面包屑显示文件夹名 |
@@ -141,6 +143,9 @@ radius=14px                  border=1px rgba(255,255,255,0.1)
 1. `uiStore.accountShow` 是**持久化**的旧状态，还被 `layout/main` 的 resize 逻辑设成"桌面端 true"。
    直接拿它当抽屉开关，抽屉一进页面就自动打开、把整个界面压暗。改用独立字段后正常。
 2. `accountShow` 在 `email-scroll`、`header` 里还有别的用途（列表列宽、图标显隐），**不能当新开关复用**。
+
+管理页与设置页不该再点亮某个邮箱：高亮条件从"`currentAccountId` 命中"改成
+"`isMailView && currentAccountId 命中`"，否则会出现"邮箱 + 系统设置"同时被选中。
 
 中列不是每页都要：
 
@@ -175,6 +180,38 @@ Element Plus 的 `--el-border-color-light` / `-lighter` 同步收到 `0.055` / `
 否则表格、下拉里还留着一批 `.08` 的线，和周围的弱线不成比例。
 
 
+## 5.5 管理页：表格、标签、图表配色
+
+邮件视图有壳层样式，管理页（分析 / 用户 / 权限 / 邀请码）此前一直是 Element 默认外观，
+和整体不像一套。三条改动：
+
+**表格**（`user` / `role` / `reg-key` 局部覆盖 + 全局 `--el-table-*`）
+
+```css
+html.dark {
+  --el-table-bg-color: transparent;        /* 表头不再有一条更亮的底色带 */
+  --el-table-header-bg-color: transparent;
+  --el-table-border-color: var(--aa-divider);
+  --el-table-row-hover-bg-color: var(--aa-card);
+}
+html.dark .user-box .scrollbar .el-scrollbar__view { padding: 0 24px 24px; }  /* 别顶到窗口边 */
+```
+
+表头文字降到 `--aa-text-muted` + 13px/500，行间只剩 `--aa-divider`，外框那两条 1px 用
+`.el-table::before` / `.el-table__inner-wrapper::before` 抹掉。
+
+**标签**：Element 默认 `el-tag` 在暗色下是实心浅色胶囊（因为主色被映射成近白），一块白很扎眼。
+统一成中性芯片 `--aa-elevated` + 透明边框，只有状态色（封禁红 / 警告黄 / 成功绿）保留 12% 透明度底色。
+
+**图表**：ECharts 原先用 `#3CB2FF / #13DEB9 / #FBBF24 / #FF7F50` 四色，和"界面不出彩色"的约束打架。
+改为中性灰阶 `['#e5e5e5', '#a3a3a3', '#6b6b6b', '#3f3f3f']`，折线近白 + 22% 面积渐变，
+双色柱状用 `#e5e5e5 / #4a4a4a`，仪表盘近白。序列靠**明度**区分，不靠色相。
+
+分析页卡片同时收口：`--aa-radius-lg`、`18px 20px` 内边距、图标芯片去色（`--aa-elevated` +
+`--aa-text-muted`），"正常/删除"那行改成上边一条 `--aa-divider` 的分区线，数字取
+`--aa-text` / `--aa-text-muted` 而不是成功/危险色。
+
+
 ## 六、验收过的点
 
 - `pnpm --prefix mail-vue run build` 通过（CSS 走同一套 Vite 产物，无额外依赖）
@@ -186,6 +223,9 @@ Element Plus 的 `--el-border-color-light` / `-lighter` 同步收到 `0.055` / `
 - 中列顶栏只剩一个 `+`；刷新只保留列表工具栏那一个
 - 添加邮箱弹窗：`append-to-body` 后 400px 居中，输入框与 `@域名` 完整可见，按钮满宽（改前/改后都验过）
 - 输入框聚焦：圆角外壳发光 + 无直角 outline（见 §8.6）
+- 侧栏：管理页/设置页只点亮菜单项，邮箱不高亮；在设置页点邮箱会回到收件箱（`location.pathname` 实测 `/inbox`）
+- 管理页：表格透明底 + 分区线 + 24px 页边距，标签为中性芯片（见 §5.5）
+- 分析页：KPI 瓦片与图表卡统一半径/内边距，图表走中性灰阶（见 §5.5）
 
 ## 七、这一层没做的事（有意留白）
 
